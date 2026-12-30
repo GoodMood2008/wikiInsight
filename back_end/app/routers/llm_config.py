@@ -10,7 +10,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
-from back_end.app.auth_user import get_authenticated_user_id
+from back_end.app.auth_user import require_admin
 from back_end.model.chat_llm_config_manager import get_chat_llm_config_manager
 from back_end.tools.logging_config import setup_logging
 
@@ -45,7 +45,7 @@ logger = logging.getLogger(__name__)
 
 @router.get("/user-models")
 async def user_models(request: Request) -> Any:
-    user_id = await get_authenticated_user_id(request)
+    user_id = await require_admin(request)
     try:
         logger.info("LLM config list user models user_id=%s", user_id)
         dto = manager.list_user_models(user_id)
@@ -88,7 +88,7 @@ async def user_models(request: Request) -> Any:
 
 @router.post("/default-model")
 async def set_default_model(request: Request, body: DefaultModelBody) -> Any:
-    user_id = await get_authenticated_user_id(request)
+    user_id = await require_admin(request)
     try:
         logger.info("LLM config set default model user_id=%s model=%s", user_id, body.model_name_alpha)
         manager.set_default_model(user_id, body.model_name_alpha)
@@ -100,7 +100,7 @@ async def set_default_model(request: Request, body: DefaultModelBody) -> Any:
 
 @router.post("/model-config")
 async def create_model_config(request: Request, body: ModelConfigBody) -> Any:
-    user_id = await get_authenticated_user_id(request)
+    user_id = await require_admin(request)
     try:
         logger.info("LLM config create model user_id=%s name=%s scope=%s", user_id, body.model_name_alpha, body.scope)
         manager.create_model_config(user_id, body.model_dump())
@@ -112,7 +112,7 @@ async def create_model_config(request: Request, body: ModelConfigBody) -> Any:
 
 @router.put("/model-config")
 async def update_model_config(request: Request, body: ModelConfigBody) -> Any:
-    user_id = await get_authenticated_user_id(request)
+    user_id = await require_admin(request)
     try:
         logger.info("LLM config update model user_id=%s name=%s scope=%s", user_id, body.model_name_alpha, body.scope)
         manager.update_model_config(user_id, body.model_dump())
@@ -124,7 +124,7 @@ async def update_model_config(request: Request, body: ModelConfigBody) -> Any:
 
 @router.delete("/model-config")
 async def delete_model_config(request: Request, body: DefaultModelBody) -> Any:
-    user_id = await get_authenticated_user_id(request)
+    user_id = await require_admin(request)
     try:
         logger.info("LLM config delete model user_id=%s name=%s", user_id, body.model_name_alpha)
         manager.delete_model_config(user_id, body.model_name_alpha)
@@ -136,7 +136,7 @@ async def delete_model_config(request: Request, body: DefaultModelBody) -> Any:
 
 @router.post("/test-model")
 async def test_model(request: Request, body: TestModelBody) -> Any:
-    user_id = await get_authenticated_user_id(request)
+    user_id = await require_admin(request)
 
     # 延迟导入，避免测试环境缺少依赖导致模块导入失败
     from back_end.model.chat_llm import test_chat_llm

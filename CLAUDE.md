@@ -6,8 +6,8 @@
 
 ## 当前范围
 
-本工程当前是最简 MVP 框架：FastAPI + Next.js 外壳、首页风格、登录、模型配置、使用手册、Docker。
-后续功能按文档链开发：架构对照 → 方案 → 实施计划 → 评审 → 编码。
+本工程已落地定时任务：首页任务卡、凭据入库、窗口下载、逐页编译、日期报告、目录页、进程内调度、用量入口。权限限制已落地：仅 10041713 为管理员，配置与任务写操作仅管理员，普通用户只读。
+后续功能仍按文档链开发：架构对照 → 方案 → 实施计划 → 评审 → 编码。
 
 ---
 
@@ -66,6 +66,13 @@ docs/
 | 主题 | 推荐阅读 |
 |------|---------|
 | 架构 / 方案 / 计划 / 评审 skill | `.claude/skills/architecture-design` · `design-doc` · `impl-plan` · `doc-review` |
+| 定时任务架构 | [docs/architecture/01_定时任务子系统.html](docs/architecture/01_定时任务子系统.html) |
+| 定时任务方案 | [docs/design-docs/01_定时任务.html](docs/design-docs/01_定时任务.html)（v0.11 评审通过） |
+| 定时任务计划 | [docs/exec-plan/active/定时任务-2026-12-30.html](docs/exec-plan/active/定时任务-2026-12-30.html)（v0.2 已完成） |
+| 定时任务发布 | [docs/release/2026-12-30-定时任务.md](docs/release/2026-12-30-定时任务.md) |
+| 首页用量入口 | 管理员 footer 图标，面板复用 SDK；方案见定时任务全栈文档 |
+| 权限限制 | 登录后仅 10041713 为管理员；方案见 [docs/design-docs/02_权限限制.html](docs/design-docs/02_权限限制.html)；发布见 [docs/release/2026-12-30-权限限制.md](docs/release/2026-12-30-权限限制.md) |
+| Workflow 构建经验 | [docs/experience/README.md](docs/experience/README.md) |
 | 架构文档编写 | [.claude/skills/architecture-design/references/architecture-authoring-guide.md](.claude/skills/architecture-design/references/architecture-authoring-guide.md) |
 | 测试指南 | [.claude/skills/unit-test/references/testing-guide.md](.claude/skills/unit-test/references/testing-guide.md) |
 | 故障单索引 | [bug/README.md](docs/bug/README.md) |

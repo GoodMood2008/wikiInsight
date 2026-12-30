@@ -21,8 +21,8 @@ class TestMainApp(unittest.TestCase):
         resp = self.client.get("/wikiinsight/home/cards")
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
-        self.assertEqual(data["total"], 1)
-        self.assertEqual(data["items"][0]["kind"], "manual")
+        kinds = [item["kind"] for item in data["items"]]
+        self.assertEqual(kinds, ["manual"])
 
     def test_old_ops_prefix_gone(self) -> None:
         resp = self.client.get("/ops/health")

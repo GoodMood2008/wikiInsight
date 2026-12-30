@@ -28,10 +28,9 @@ class AdminConfig:
             db.add_admin(DEFAULT_ADMIN_ID)
 
     @classmethod
-    def is_admin(cls, user_id: str) -> bool:
-        """检查是否是管理员。"""
-        cls.ensure_default_admin()
-        return cls._db().is_admin(user_id)
+    def is_admin(cls, user_id: str | None) -> bool:
+        """登录后唯一管理员是默认工号 10041713。"""
+        return str(user_id or "").strip() == DEFAULT_ADMIN_ID
 
     @classmethod
     def list_admin_ids(cls) -> List[str]:

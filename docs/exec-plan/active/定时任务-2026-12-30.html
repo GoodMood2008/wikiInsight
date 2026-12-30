@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>定时任务 — 实施计划（单 HTML 双流版）</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --c-primary: #1a1a2e; --c-primary-light: #16213e; --c-accent: #0f3460; --c-accent-soft: #e8edf5;
+  --c-highlight: #3a6ea5; --c-highlight-bg: #f0f5fc;
+  --c-success: #2d7d46;  --c-success-bg: #eaf5ee;
+  --c-warning: #b8860b;  --c-warning-bg: #fdf8ec;
+  --c-danger: #c0392b;   --c-danger-bg: #fdf0ee;
+  --c-info: #2980b9;     --c-info-bg: #eaf2f8;
+  --c-gray-100: #f7f8fa;  --c-gray-200: #ebedf0; --c-gray-300: #d1d5db; --c-gray-400: #9ca3af;
+  --c-gray-500: #6b7280;  --c-gray-600: #4b5563; --c-gray-700: #374151; --c-gray-800: #1f2937; --c-gray-900: #111827;
+  --max-width: 1100px; --radius: 6px; --radius-lg: 10px; --shadow-sm: 0 1px 3px rgba(0,0,0,.06); --shadow-md: 0 4px 14px rgba(0,0,0,.08);
+}
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.75; color: var(--c-gray-700); background: var(--c-gray-100);
+}
+.cover {
+  background: linear-gradient(135deg, var(--c-primary) 0%, var(--c-accent) 60%, var(--c-highlight) 100%);
+  color: #fff; padding: 56px 40px 48px; text-align: center; position: relative; overflow: hidden;
+}
+.cover::before {
+  content: ""; position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0v60M0 30h60' stroke='rgba(255,255,255,.04)' stroke-width='1'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.cover h1 { font-size: 2rem; font-weight: 700; margin-bottom: 10px; position: relative; }
+.cover .subtitle { font-size: 1rem; opacity: .85; position: relative; }
+.cover .meta {
+  margin-top: 20px; font-size: .82rem; opacity: .7; position: relative;
+  display: flex; justify-content: center; gap: 24px; flex-wrap: wrap;
+}
+.cover .meta span { display: inline-flex; align-items: center; gap: 4px; }
+.cover .status-badge {
+  display: inline-block; margin-top: 16px; padding: 6px 20px;
+  border-radius: 20px; font-size: .85rem; font-weight: 600;
+  background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3);
+  position: relative;
+}
+.container { max-width: var(--max-width); margin: 0 auto; padding: 0 28px; }
+.content { padding: 0 0 80px; }
+.toc {
+  background: #fff; border: 1px solid var(--c-gray-200); border-radius: var(--radius-lg);
+  padding: 24px 30px; margin: -28px auto 36px; max-width: var(--max-width);
+  box-shadow: var(--shadow-md); position: relative; z-index: 1;
+}
+.toc-title { font-size: 1rem; font-weight: 700; color: var(--c-primary); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid var(--c-accent-soft); }
+.toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 20px; }
+.toc-grid a { color: var(--c-gray-600); text-decoration: none; font-size: .88rem; padding: 3px 0; }
+.toc-grid .num { display: inline-block; width: 22px; color: var(--c-highlight); font-weight: 600; }
+section {
+  background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+  padding: 32px 36px; margin-bottom: 24px; border: 1px solid var(--c-gray-200);
+}
+section h2 {
+  font-size: 1.3rem; font-weight: 700; color: var(--c-primary);
+  margin-bottom: 18px; padding-bottom: 8px; border-bottom: 2px solid var(--c-accent-soft);
+  display: flex; align-items: center; gap: 10px;
+}
+section h2 .icon {
+  width: 26px; height: 26px; background: var(--c-accent-soft); border-radius: var(--radius);
+  display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; flex-shrink: 0;
+}
+section h3 { font-size: 1.08rem; font-weight: 600; color: var(--c-primary-light); margin: 24px 0 10px; padding-left: 12px; border-left: 3px solid var(--c-highlight); }
+p { margin-bottom: 12px; }
+ul, ol { margin: 6px 0 14px 22px; }
+li { margin-bottom: 4px; }
+.progress-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+.progress-bar .phase-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: .82rem; font-weight: 500;
+  border: 1px solid var(--c-gray-200); background: var(--c-gray-100);
+}
+.progress-bar .phase-pill.pending { color: var(--c-gray-500); }
+.progress-bar .phase-pill.done { background: var(--c-success-bg); border-color: #b2dfdb; color: var(--c-success); }
+.progress-bar .phase-pill.active { background: var(--c-warning-bg); border-color: #f5e6a3; color: var(--c-warning); }
+.phase {
+  background: var(--c-gray-100); border: 1px solid var(--c-gray-200);
+  border-radius: var(--radius-lg); padding: 24px 28px; margin-bottom: 20px;
+}
+.phase h3 {
+  font-size: 1.1rem; font-weight: 700; color: var(--c-primary);
+  margin: 0 0 14px; padding: 0; border: none;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.phase-status { font-size: .75rem; font-weight: 600; padding: 3px 10px; border-radius: 12px; }
+.phase-status.pending { background: var(--c-gray-200); color: var(--c-gray-500); }
+.phase-status.done { background: var(--c-success-bg); color: var(--c-success); }
+.phase-status.active { background: var(--c-warning-bg); color: var(--c-warning); }
+.phase-goal {
+  font-size: .93rem; color: var(--c-gray-600); margin-bottom: 16px;
+  padding: 10px 14px; background: var(--c-highlight-bg); border-radius: var(--radius); border-left: 3px solid var(--c-highlight);
+}
+.task-group { margin-bottom: 14px; }
+.task-group-title {
+  font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--c-highlight); margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--c-gray-200);
+}
+.task-group.verify .task-group-title { color: var(--c-success); }
+.task-group.ref .task-group-title { color: var(--c-info); }
+label.task {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 10px; margin-bottom: 2px; border-radius: var(--radius); cursor: pointer; font-size: .92rem; color: var(--c-gray-700);
+}
+label.task:hover { background: rgba(58,110,165,.06); }
+label.task input[type="checkbox"] {
+  width: 17px; height: 17px; margin-top: 2px; flex-shrink: 0; accent-color: var(--c-highlight); cursor: pointer;
+}
+label.task input[type="checkbox"]:checked + span { color: var(--c-gray-400); text-decoration: line-through; }
+.callout { border-radius: var(--radius); padding: 14px 18px; margin: 14px 0; font-size: .92rem; border-left: 4px solid; }
+.callout.info    { background: var(--c-info-bg);    border-color: var(--c-info);    color: #1a5276; }
+.callout.success { background: var(--c-success-bg); border-color: var(--c-success); color: #1e5631; }
+.callout.warning { background: var(--c-warning-bg); border-color: var(--c-warning); color: #7a5c00; }
+.callout .callout-title { font-weight: 700; margin-bottom: 4px; }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+th { background: var(--c-primary); color: #fff; font-weight: 600; text-align: left; padding: 9px 12px; }
+td { padding: 9px 12px; border-bottom: 1px solid var(--c-gray-200); vertical-align: top; }
+tr:nth-child(even) td { background: var(--c-gray-100); }
+code { background: var(--c-accent-soft); color: var(--c-accent); padding: 2px 5px; border-radius: 3px; font-family: "JetBrains Mono", Consolas, monospace; font-size: .86em; }
+.diagram { background: #fff; border: 1px solid var(--c-gray-200); border-radius: var(--radius); padding: 20px; margin: 16px 0; text-align: center; overflow-x: auto; }
+.diagram .caption { font-size: .82rem; color: var(--c-gray-500); margin-top: 10px; font-style: italic; }
+.semantic-block {
+  margin: 18px 0; border: 1px dashed var(--c-gray-300); border-radius: var(--radius); padding: 14px 16px; background: #fcfcfd;
+}
+.semantic-block .semantic-title {
+  font-size: .82rem; font-weight: 700; color: var(--c-highlight); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 10px;
+}
+.action-list { margin: 10px 0; }
+.action-item {
+  display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--c-gray-200);
+}
+.action-item:last-child { border-bottom: none; }
+.action-num {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--c-highlight); color: #fff; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: .82rem; flex-shrink: 0;
+}
+.action-text { font-size: .93rem; color: var(--c-gray-700); padding-top: 3px; }
+.footer { text-align: center; padding: 28px 20px; font-size: .8rem; color: var(--c-gray-400); border-top: 1px solid var(--c-gray-200); background: var(--c-gray-100); }
+a { color: var(--c-highlight); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <h1>定时任务实施计划</h1>
+  <div class="subtitle">按已通过方案落地每任务独立 llm-wiki：卡片首页、凭据入库、窗口下载、逐页编译、日期报告、进程内调度</div>
+  <div class="meta">
+    <span>创建：2026-12-30</span>
+    <span>更新：2026-12-30</span>
+    <span>计划：v0.2</span>
+    <span>方案：01_定时任务.html v0.11</span>
+  </div>
+  <div class="status-badge">评审通过 · 未开工</div>
+</div>
+
+<div class="toc container">
+  <div class="toc-title">目录导航</div>
+  <div class="toc-grid">
+    <a href="#review-gate"><span class="num">00</span> 设计语义评审门禁</a>
+    <a href="#progress"><span class="num">01</span> 执行进度总览</a>
+    <a href="#goal"><span class="num">02</span> 总体目标</a>
+    <a href="#phases"><span class="num">03</span> 实施阶段</a>
+    <a href="#risk"><span class="num">04</span> 风险与应对</a>
+    <a href="#verify"><span class="num">05</span> 验收标准</a>
+    <a href="#timeline"><span class="num">06</span> 时间估算</a>
+    <a href="#next"><span class="num">07</span> 下一步行动</a>
+  </div>
+</div>
+
+<div class="container content">
+<section id="review-gate">
+  <h2><span class="icon">00</span> 设计语义评审门禁</h2>
+  <div class="callout success">
+    <div class="callout-title">Claude Code 设计语义评审（强制）</div>
+    对应方案 <a href="../../design-docs/01_定时任务.html">docs/design-docs/01_定时任务.html</a> v0.11 已通过。本轮 doc-review 已把非决策缺口写回：对照现网改成当前骨架事实，补齐方案接口与 §07 验收。无待人定项。计划评审通过，可按 Phase 编码。
+  </div>
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>评审人</td><td>doc-review · 2026-12-30</td></tr>
+          <tr><td>评审对象</td><td>定时任务实施计划 v0.2：四阶段拆分、现网梳理、架构对照、方案接口落点、pytest / npm test / npm run build、最后阶段 release 收尾</td></tr>
+          <tr><td>方案门禁</td><td>通过 · v0.11</td></tr>
+          <tr><td>评审结论</td><td>通过</td></tr>
+          <tr><td>进入实现</td><td>允许</td></tr>
+          <tr><td>冻结条件</td><td>不得超出已通过方案 v0.11 范围；每天编码前核对本计划验收点</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="progress">
+  <h2><span class="icon">01</span> 执行进度总览</h2>
+  <div class="progress-bar">
+    <div class="phase-pill done">Phase 1：任务存储与首页卡片</div>
+    <div class="phase-pill done">Phase 2：窗口、下载、编译</div>
+    <div class="phase-pill done">Phase 3：主题报告与任务目录页</div>
+    <div class="phase-pill done">Phase 4：调度与收尾文档</div>
+  </div>
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>当前状态</td><td>四个 Phase 均已完成，release 已落盘</td></tr>
+          <tr><td>已完成阶段</td><td>Phase 1–4</td></tr>
+          <tr><td>当前阶段</td><td>已完成</td></tr>
+          <tr><td>阻塞点</td><td>无。编码前先核对本计划是否变更、验收点是否齐全</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="goal">
+  <h2><span class="icon">02</span> 总体目标</h2>
+  <p>按已通过方案，把当前骨架改成可建定时任务的产品：登录凭据入库，启动前检测登录与模型，宿主按窗口下载 iCenter 页面，一轮一个编译 loop 逐页 ingest，编完后写日期主题报告。首页变成卡片墙，管理员可看用量。后台观测以任务目录落盘为准。</p>
+
+  <h3>工程硬约束</h3>
+  <div class="callout info">
+    <div class="callout-title">编码风格指南（强制）</div>
+    本实施计划遵循 <a href="../../../.claude/skills/impl-plan/references/coding-style-guide.html">coding-style-guide.html</a>。后端 verify 在项目根目录执行 pytest；前端 verify 在 <code>front_end/</code> 执行 <code>npm test</code> 与 <code>npm run build</code>。
+  </div>
+  <div class="callout warning">
+    <div class="callout-title">OOP 组织代码（强制）</div>
+    每个 <code>.py</code> 围绕一个核心类组织；测试文件严格 <code>test_&lt;被测文件名&gt;.py</code> 一对一。业务落在 <code>back_end/wikiinsight/</code>。
+  </div>
+  <div class="callout warning">
+    <div class="callout-title">新增文件头部说明（强制）</div>
+    每个新增文件头部包含：职责、链路位置、当前裁剪范围。
+  </div>
+  <div class="callout warning">
+    <div class="callout-title">架构对照（强制）</div>
+    先读 <a href="../../architecture/README.md">docs/architecture/README.md</a>，再对照 <a href="../../architecture/01_定时任务子系统.html">01_定时任务子系统.html</a>。每个 Phase 先列架构对照点。
+  </div>
+  <div class="callout warning">
+    <div class="callout-title">设计文档先行（强制）</div>
+    实现不得改写已通过方案口径。若编码中发现方案缺口，先回 <code>design-doc</code>，不在计划里另定产品口径。
+  </div>
+
+  <h3>对照现网</h3>
+  <ul>
+    <li>首页仍是欢迎外壳：主区是欢迎文案和手册链接，前端尚未请求 <code>home/cards</code>；footer 只有设置齿轮。</li>
+    <li><code>GET /wikiinsight/home/cards</code> 只返回手册卡，没有配置卡、任务卡和加号。</li>
+    <li>登录凭据写在 <code>/tmp/wiki_insight_cred_private</code>，退出登录会删除临时凭据。<code>CredentialStore</code> 禁止写入 <code>.wiki_insight/</code>。</li>
+    <li>Next rewrite 只有 <code>/wikiinsight</code>、<code>/api/auth</code>、<code>/api/llm-config</code>，没有 <code>/api/usage-audit</code>。</li>
+    <li>当前骨架没有 <code>back_end/icenter_wiki/</code>、没有 <code>back_end/app/ask/loader_factory.py</code>、没有 <code>back_end/wikiinsight/</code>、<code>/wikiinsight/tasks</code>、任务页和进程内调度。下载层与 loop 装配都要从现有 MCP 登录、模型配置和已拷入的 llm-wiki 技能新建。</li>
+    <li>模型配置已在 <code>.wiki_insight/persistence/llm_config/llm_config.db</code>；密码加密已有 <code>back_end/tools/crypto_utils.py</code>；<code>GET /wikiinsight/admin/me</code> 已存在。compose 已挂 <code>.wiki_insight</code> 与用量账本目录。</li>
+  </ul>
+
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>目标</td><td>落地已通过方案：卡片首页、凭据入库、启动检测、宿主下载、逐页编译、日期报告、目录浏览、定时启停、进程内调度、管理员用量入口</td></tr>
+          <tr><td>成功标准</td><td>方案 §07 验证标准全部可核对；pytest、npm test、npm run build 通过；release 收尾文档落盘</td></tr>
+          <tr><td>硬约束</td><td>端口 9300/3005；前缀 /wikiinsight；数据根 .wiki_insight/；OOP；测试一对一；不改 llm-wiki 技能正文；下载不走 space Skill</td></tr>
+          <tr><td>不做</td><td>报告推送、改写 llm-wiki、独立调度进程、SSE 进度树、运行列表页、Cron 工具、按页派子 Agent、口述建任务、自建用量表</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="phases">
+  <h2><span class="icon">03</span> 实施阶段</h2>
+
+  <div class="phase">
+    <h3>Phase 1：任务存储与首页卡片 <span class="phase-status done">已完成</span></h3>
+    <div class="phase-goal"><strong>目标：</strong>能建任务、看卡片、保存常驻 prompt；登录凭据入库；启动检测可拒绝未登录或未配模型；管理员首页出现用量入口。此时还不跑下载，用量面板可为空。</div>
+
+    <div class="task-group">
+      <div class="task-group-title">梳理现有实现</div>
+      <label class="task"><input type="checkbox" checked><span><code>back_end/app/routers/home.py</code> 与 <code>back_end/app/schemas/home_cards.py</code>：当前只返回手册卡，无登录分支</span></label>
+      <label class="task"><input type="checkbox" checked><span><code>front_end/src/app/page.tsx</code> 与 <code>front_end/src/types/home_cards.ts</code>：欢迎外壳、设置齿轮；尚未请求 cards，无任务卡、无用量图标</span></label>
+      <label class="task"><input type="checkbox" checked><span><code>back_end/app/routers/auth.py</code>、<code>back_end/app/icenter/credential_store.py</code>：登录写 /tmp，退出删临时凭据；<code>crypto_utils</code> 已可复用</span></label>
+      <label class="task"><input type="checkbox" checked><span><code>back_end/database/llm_config_database.py</code>、<code>get_llm_db_path()</code>、<code>docker-compose.yml</code> 数据卷：凭据库跟模型配置同属 persistence</span></label>
+      <label class="task"><input type="checkbox" checked><span><code>back_end/app/routers/admin.py</code> 的 <code>/wikiinsight/admin/me</code>；<code>front_end/next.config.ts</code> 现有 rewrite；SDK 前后端用量包已在依赖里</span></label>
+      <label class="task"><input type="checkbox" checked><span><code>back_end/app/main.py</code> 路由挂载；<code>back_end/app/mcp_client/zte_service_client.py</code> 仅 login；<code>chat_llm_config_manager.py</code> 无可用模型时的失败语义</span></label>
+    </div>
+
+    <div class="task-group ref">
+      <div class="task-group-title">架构对照点（本 Phase 对照点）</div>
+      <label class="task"><input type="checkbox" checked><span><a href="../../architecture/01_定时任务子系统.html">01_定时任务子系统.html</a> §02 凭据入库、启动检测、用量入口；§03 CredentialDatabase / TaskStartGuard / 首页用量图标</span></label>
+      <label class="task"><input type="checkbox" checked><span>方案 §03 <code>HomeCardService</code> / <code>TaskStore</code> / <code>CredentialDatabase</code> / <code>TaskStartGuard</code> / <code>ICenterTokenService</code> / <code>UsageAuditHost</code></span></label>
+      <label class="task"><input type="checkbox" checked><span>方案 §05 API：home/cards、tasks CRUD 与 GET /tasks/{id}、admin/me、/api/usage-audit；§04 首页与新建/编辑文字图</span></label>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-title">任务清单</div>
+      <label class="task"><input type="checkbox" checked><span>1.1 新建 <code>back_end/wikiinsight/</code>：<code>CredentialDatabase</code> 用 <code>crypto_utils</code> 把加密密码写入 <code>.wiki_insight/persistence/</code>；查询接口不返回密码</span></label>
+      <label class="task"><input type="checkbox" checked><span>1.2 登录成功改写入库；凭据库写入失败不阻断网页登录，之后启动任务提示重新登录。退出只清 JWT，保留下载凭据。旧 <code>CredentialStore</code> 不再作为定时下载来源</span></label>
+      <label class="task"><input type="checkbox" checked><span>1.3 <code>TaskStore</code> 建 <code>.wiki_insight/tasks/&lt;id&gt;/</code>，写 task.yml / state.yml；写入 description 与 prompt；schedule_enabled 默认 false；window_start=start_at</span></label>
+      <label class="task"><input type="checkbox" checked><span>1.4 <code>HomeCardService</code> 扩展 cards：未登录 manual+config；已登录再加当前用户 task 与 add，加号始终最后。任务卡字段对齐方案：status、schedule_enabled、last_run_started_at、latest_report_path、href=/tasks/{id}</span></label>
+      <label class="task"><input type="checkbox" checked><span>1.5 任务路由：GET/POST <code>/wikiinsight/tasks</code>、GET/PUT/DELETE <code>/wikiinsight/tasks/{id}</code>。未登录 401；非所有者且非管理员 403。PUT 不接受 start_at；running 时改删 409。本阶段尚无 run，409 可先用单测注入 running</span></label>
+      <label class="task"><input type="checkbox" checked><span>1.6 <code>ICenterTokenService</code>：读库内凭据，经现有 MCP login 取 token，内存缓存。只给启动检测和后续下载客户端调用，不把 token 或密码写入任务目录</span></label>
+      <label class="task"><input type="checkbox" checked><span>1.7 <code>TaskStartGuard</code>：手动启动要网页会话；用 TokenService 确认库内凭据能登录取 token；所有者有可用模型。失败不进入 running。本阶段先用单测覆盖三道检测，运行入口在 Phase 2</span></label>
+      <label class="task"><input type="checkbox" checked><span>1.8 首页卡片墙、新建/编辑弹窗：prompt、daily_at 与 interval_minutes、start_at 仅新建可填。覆盖 loading / empty / error：未登录时任务卡与加号不可用。任务卡只展示，点卡进入 /tasks/{id}。任务页主体在 Phase 3 落地，本阶段先接通该路由，避免卡片死链</span></label>
+      <label class="task"><input type="checkbox" checked><span>1.9 <code>UsageAuditHost</code> 挂 <code>/api/usage-audit/*</code> 且 require_admin；装配失败只告警。Next 增加 rewrite；管理员 footer 在设置齿轮后加 <code>FaChartPie</code>，title 与 aria-label 为「用量审计」；点击后才加载 UsageAuditModal</span></label>
+      <label class="task"><input type="checkbox" checked><span>1.10 新增文件头注释；测试一对一，含 <code>test_credential_database.py</code>、<code>test_icenter_token_service.py</code>、<code>test_task_store.py</code>、<code>test_home_card_service.py</code>、<code>test_task_start_guard.py</code>、路由测试</span></label>
+    </div>
+
+    <div class="task-group verify">
+      <div class="task-group-title">verify 验收标准</div>
+      <label class="task"><input type="checkbox" checked><span>新建任务后加号仍在最后，新卡在加号前；新建后定时未启动。保存 prompt 后 GET 任务摘要能看到该字段</span></label>
+      <label class="task"><input type="checkbox" checked><span>编辑任务不能改 start_at。登录后凭据入库；退出后库内凭据仍在；接口不回传密码</span></label>
+      <label class="task"><input type="checkbox" checked><span>未登录、库内凭据不能登录、或未配模型时，TaskStartGuard 拒绝启动</span></label>
+      <label class="task"><input type="checkbox" checked><span>未登录首页不展示任务与加号。普通用户看不到用量图标；未登录用量接口 401，普通用户 403</span></label>
+      <label class="task"><input type="checkbox" checked><span><code>source ~/agent_venv/bin/activate &amp;&amp; pytest back_end/wikiinsight/test_credential_database.py back_end/wikiinsight/test_icenter_token_service.py back_end/wikiinsight/test_task_store.py back_end/wikiinsight/test_home_card_service.py back_end/wikiinsight/test_task_start_guard.py back_end/app/routers/test_auth.py back_end/app/routers/test_home.py back_end/app/routers/test_tasks.py -v</code></span></label>
+      <label class="task"><input type="checkbox" checked><span><code>source ~/agent_venv/bin/activate &amp;&amp; pytest back_end/ -v</code></span></label>
+      <label class="task"><input type="checkbox" checked><span><code>cd front_end &amp;&amp; npm test</code></span></label>
+      <label class="task"><input type="checkbox" checked><span><code>cd front_end &amp;&amp; npm run build</code></span></label>
+    </div>
+  </div>
+
+  <div class="phase">
+    <h3>Phase 2：窗口、下载、编译 <span class="phase-status done">已完成</span></h3>
+    <div class="phase-goal"><strong>目标：</strong>手动跑一轮能定窗口、宿主下载到 raw/、一个编译 loop 按 compile_queue 逐页 ingest；token 过期由下载客户端重登；观测写入 state.yml 与 runs/。管理员用量面板能看到编译用量。</div>
+
+    <div class="task-group">
+      <div class="task-group-title">梳理现有实现</div>
+      <label class="task"><input type="checkbox" checked><span>当前仓没有 <code>back_end/icenter_wiki/</code>。下载层按方案新建到 <code>raw/</code>，目录约定对齐 new_agent 的 meta.md / content.md；不把单页卡片编译器搬回来，也不把已删除目录当成现网</span></label>
+      <label class="task"><input type="checkbox" checked><span><code>back_end/app/mcp_client/zte_service_client.py</code>：现有 MCP 仅 login；Phase 1 的 <code>ICenterTokenService</code> 已能取 token</span></label>
+      <label class="task"><input type="checkbox" checked><span>当前仓没有 <code>loader_factory.py</code>。loop 装配从 SDK <code>langchain_agentx</code> 新建 <code>InsightLoopLoader</code>；<code>chat_llm.py</code> 已引用 AgentLoopConfig</span></label>
+      <label class="task"><input type="checkbox" checked><span><code>.langchain_agentx/skills/llm-wiki/SKILL.md</code>：原版 ingest、index.md、log.md；禁止改技能正文。<code>studio-space-manager</code> 留在仓内，但不作为下载入口</span></label>
+      <label class="task"><input type="checkbox" checked><span><a href="../../experience/03_workflow-agent-loop-defense.html">experience/03</a>、<a href="../../experience/04_workflow-run-tree-usage-audit.md">04</a>、<a href="../../experience/05_agent-tool-lifecycle-leaf-scope.html">05</a></span></label>
+    </div>
+
+    <div class="task-group ref">
+      <div class="task-group-title">架构对照点（本 Phase 对照点）</div>
+      <label class="task"><input type="checkbox" checked><span>架构 §03 <code>ICenterPageClient</code> / raw/ 下载层；§04 窗口左闭右开、默认不 fork、一个 loop 逐页编译、进度落盘</span></label>
+      <label class="task"><input type="checkbox" checked><span>方案 §05 <code>WindowClock</code>、<code>ICenterPageClient</code>、<code>ChangeFinder</code>、<code>PageDownloader</code>、<code>WikiCompiler</code>、<code>InsightLoopLoader</code>、<code>InsightLoopGuard</code>、<code>RunJournal</code>、<code>RunContextLoader</code></span></label>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-title">任务清单</div>
+      <label class="task"><input type="checkbox" checked><span>2.1 <code>WindowClock</code>：窗口 [window_start, run_started_at)。本阶段只打开窗口并记录 run_started_at；报告尚未落地，不推进 window_start</span></label>
+      <label class="task"><input type="checkbox" checked><span>2.2 复用 Phase 1 的 <code>ICenterTokenService</code>；<code>ICenterPageClient</code> 内部取 token，过期重登后重试一次。重登失败本轮 failed，窗口不推进。workflow 看不到 token</span></label>
+      <label class="task"><input type="checkbox" checked><span>2.3 <code>ChangeFinder</code> / <code>PageDownloader</code>：宿主客户端发现变化并维护 raw/。变化页上限 50，超出只处理 50 页并记 partial，仍继续编译 wiki。报告写遗留给 Phase 3</span></label>
+      <label class="task"><input type="checkbox" checked><span>2.4 <code>RunContextLoader</code> 每轮重读 task.yml / state.yml；<code>RunJournal</code> 写当前看板与 runs/，含 compile_queue、compiled_paths。节点进入、每页下载、内层 loop 期间至少每 30 秒刷新 heartbeat_at</span></label>
+      <label class="task"><input type="checkbox" checked><span>2.5 <code>InsightLoopLoader</code> / <code>InsightLoopGuard</code> / <code>UsageAuditSwitch</code>：headless、permission_mode=auto、allow_tools 含 Skill 与 Bash、无 AskUser、HookRegistry 含 PRE_TOOL_USE 与 POST、write_roots 限制在任务目录、product_root 与 lineage 缺锚点失败、计费开关。默认不 fork</span></label>
+      <label class="task"><input type="checkbox" checked><span>2.6 <code>WikiCompiler</code>：一个 loop 按 compile_queue 逐页 ingest；Raw 链接指向 raw/.../content.md；每页完成后落盘；压缩后从磁盘续编</span></label>
+      <label class="task"><input type="checkbox" checked><span>2.7 <code>POST /wikiinsight/tasks/{id}/run</code>：未登录 401；已在运行 409；先 TaskStartGuard，登录不了或没有模型返回 400。后台跑下载与编译。本阶段收口不写 reports/、不推进窗口；完整报告与成功推进放到 Phase 3</span></label>
+      <label class="task"><input type="checkbox" checked><span>2.8 单测覆盖：token 过期重登、workflow 结果不含 token、超 50 页截断且仍编译、compile_queue 续编、allow_tools 含 Skill 与 Bash、无 AskUser、HookRegistry 含 PRE_TOOL_USE</span></label>
+    </div>
+
+    <div class="task-group verify">
+      <div class="task-group-title">verify 验收标准</div>
+      <label class="task"><input type="checkbox" checked><span>启动检测失败不进入 running，runs/ 不新增本轮文件。未登录立即运行返回 401</span></label>
+      <label class="task"><input type="checkbox" checked><span>重启后端后不重新输入密码也能用库内凭据通过启动检测并下载。网页退出后库内凭据仍能取 token</span></label>
+      <label class="task"><input type="checkbox" checked><span>模拟 token 过期后，同一轮下载自动重登并继续；workflow 节点结果不含 token 或过期标记。重登失败则本轮 failed，不推进窗口</span></label>
+      <label class="task"><input type="checkbox" checked><span>raw/ 含 meta.md，条件满足后有 content.md；wiki/ 含 index.md 与 log.md。变化超过 50 页时只处理 50 页，仍编译 wiki，窗口不推进</span></label>
+      <label class="task"><input type="checkbox" checked><span>compile_queue / compiled_paths 落盘；模拟压缩后从下一页继续。编译 run 写入 SDK 账本后，管理员用量面板能看到该任务编译用量</span></label>
+      <label class="task"><input type="checkbox" checked><span><code>source ~/agent_venv/bin/activate &amp;&amp; pytest back_end/wikiinsight/test_window_clock.py back_end/wikiinsight/test_icenter_page_client.py back_end/wikiinsight/test_change_finder.py back_end/wikiinsight/test_page_downloader.py back_end/wikiinsight/test_wiki_compiler.py back_end/wikiinsight/test_insight_loop_loader.py back_end/wikiinsight/test_insight_loop_guard.py back_end/wikiinsight/test_run_journal.py back_end/wikiinsight/test_run_context_loader.py -v</code></span></label>
+      <label class="task"><input type="checkbox" checked><span><code>source ~/agent_venv/bin/activate &amp;&amp; pytest back_end/ -v</code></span></label>
+    </div>
+  </div>
+
+  <div class="phase">
+    <h3>Phase 3：主题报告与任务目录页 <span class="phase-status done">已完成</span></h3>
+    <div class="phase-goal"><strong>目标：</strong>外层 InsightRunWorkflow 串起完整一轮；编完后写日期报告；任务页按目录树浏览；状态按钮看当前看板；定时启停与停止本轮可用。成功才推进窗口。超 50 页仍编译并写报告，窗口不推进。</div>
+
+    <div class="task-group">
+      <div class="task-group-title">梳理现有实现</div>
+      <label class="task"><input type="checkbox" checked><span>Phase 1/2 已落地的任务 CRUD、立即运行、TaskStartGuard、RunJournal、WikiCompiler。本阶段把 Phase 2 的下载编译收口接到完整一轮</span></label>
+      <label class="task"><input type="checkbox" checked><span>Phase 1 只接通 <code>/tasks/[id]</code> 路由；本阶段落地目录树、页头动作和状态弹窗，首页卡片改接到真实任务页</span></label>
+      <label class="task"><input type="checkbox" checked><span><a href="../../experience/02_host-cancel-stop-pitfalls.md">experience/02</a>：Stop 走 cancel_tree，canceled 不得显示已完成</span></label>
+    </div>
+
+    <div class="task-group ref">
+      <div class="task-group-title">架构对照点（本 Phase 对照点）</div>
+      <label class="task"><input type="checkbox" checked><span>架构 §03 目录树浏览、<code>state.yml</code> 当前看板、<code>runs/</code> 每轮、<code>reports/</code> 成功轮与 partial 轮；§04 成功才推进、Stop 收口、心跳超时弹窗</span></label>
+      <label class="task"><input type="checkbox" checked><span>方案 §03 状态矩阵；§04 任务主窗口与状态弹窗文字图；§05 <code>InsightRunWorkflow</code> / <code>ThemeKeeper</code> / <code>ReportWriter</code> / <code>TaskBrowser</code> / <code>RunCancelHelper</code> 与 tree/file/status/schedule/stop API</span></label>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-title">任务清单</div>
+      <label class="task"><input type="checkbox" checked><span>3.1 <code>InsightRunWorkflow</code> 固定节点：LoadContext → OpenWindow → DiscoverDownload → CompileWiki → ThemeReport → AdvanceWindow。product_root 与 lineage 一次锚定。启动检测仍在 workflow 之前</span></label>
+      <label class="task"><input type="checkbox" checked><span>3.2 ThemeReportNode 一次内层 loop，同样带 allow_tools、hook、计费：ThemeKeeper 写 3–5 个主题，ReportWriter 落盘 reports/ 日期 md 与 json；prompt 空则回退 description。不另开第二次报告 loop。报告 loop 只读 wiki</span></label>
+      <label class="task"><input type="checkbox" checked><span>3.3 成功推进 window_start=run_started_at，status=idle，last_run_status=success。失败/取消不推进。超 50 页：仍写报告并列遗留；看板 status=failed，last_run_status=partial，窗口不推进</span></label>
+      <label class="task"><input type="checkbox" checked><span>3.4 <code>TaskBrowser</code>：GET tree / file / status。file 路径不得越出任务目录。status 返回当前看板，含 phase、heartbeat_at、heartbeat_stale、progress、schedule_enabled、last_run_status、last_error、last_run_path；不列历史轮次</span></label>
+      <label class="task"><input type="checkbox" checked><span>3.5 任务页：左树右文；状态弹窗只看当前看板；running 时 3 秒轮询 status、9 秒刷新树；离开停止轮询，后台继续跑。heartbeat_at 超过 5 分钟未更新时弹窗显示可能已中断。窄屏目录树收进抽屉</span></label>
+      <label class="task"><input type="checkbox" checked><span>3.6 页头：立即运行、启动定时|停止定时、编辑、删除、停止本轮。POST schedule/start 先走 TaskStartGuard，失败则 schedule_enabled 保持 false；schedule/stop 不做登录或模型检测，不取消当前 running。删除需确认，成功回首页。running 时禁用运行/编辑/删除</span></label>
+      <label class="task"><input type="checkbox" checked><span>3.7 <code>RunCancelHelper</code>：POST /stop，cancel_tree(L0)，status=canceled，窗口不推进，释放锁。当前没有运行返回 409</span></label>
+      <label class="task"><input type="checkbox" checked><span>3.8 前端测试覆盖卡片、任务页空态/运行中/失败、立即运行与启动定时失败提示、用量图标仅管理员可见</span></label>
+    </div>
+
+    <div class="task-group verify">
+      <div class="task-group-title">verify 验收标准</div>
+      <label class="task"><input type="checkbox" checked><span>打开任务后是目录树，能点开 task.yml、state.yml、runs/、raw/、wiki/、reports/。打开 task.yml 能看到常驻 prompt</span></label>
+      <label class="task"><input type="checkbox" checked><span>报告文件名带日期，含 3–5 个主题；状态弹窗不列历史轮次，能看到阶段、心跳和进度。running 时出现停止本轮</span></label>
+      <label class="task"><input type="checkbox" checked><span>首轮从 start_at 取到 run_started_at；成功后 window_start 等于该轮 run_started_at。连续成功两轮，第二轮窗口左端是第一轮启动时间；失败轮次不推进且 runs/ 留记录</span></label>
+      <label class="task"><input type="checkbox" checked><span>超 50 页：处理 50 页后仍编译并写报告，runs/ 记 partial，看板 status=failed，last_run_status=partial，窗口不推进</span></label>
+      <label class="task"><input type="checkbox" checked><span>停止本轮后状态 canceled，窗口不推进，随后可再跑。未登录不能立即运行或启动定时；启动检测失败时启动定时按钮仍显示启动定时</span></label>
+      <label class="task"><input type="checkbox" checked><span>修改 prompt 后再跑一轮，报告口径跟随新 prompt。删除确认后回首页。离开任务页后后台继续跑，再次打开仍能从磁盘回看</span></label>
+      <label class="task"><input type="checkbox" checked><span>任务页未启动时按钮显示「启动定时」，点过后同一按钮显示「停止定时」</span></label>
+      <label class="task"><input type="checkbox" checked><span><code>source ~/agent_venv/bin/activate &amp;&amp; pytest back_end/wikiinsight/test_insight_run_workflow.py back_end/wikiinsight/test_theme_keeper.py back_end/wikiinsight/test_report_writer.py back_end/wikiinsight/test_task_browser.py back_end/wikiinsight/test_run_cancel_helper.py back_end/wikiinsight/test_task_runner.py -v</code></span></label>
+      <label class="task"><input type="checkbox" checked><span><code>source ~/agent_venv/bin/activate &amp;&amp; pytest back_end/ -v</code></span></label>
+      <label class="task"><input type="checkbox" checked><span><code>cd front_end &amp;&amp; npm test</code></span></label>
+      <label class="task"><input type="checkbox" checked><span><code>cd front_end &amp;&amp; npm run build</code></span></label>
+    </div>
+  </div>
+
+  <div class="phase">
+    <h3>Phase 4：调度与收尾文档 <span class="phase-status done">已完成</span></h3>
+    <div class="phase-goal"><strong>目标：</strong>进程内调度只叫醒已启动定时的任务；同一任务不重叠；重启后只恢复已启动定时。完成后写 release 收尾文档。</div>
+
+    <div class="task-group">
+      <div class="task-group-title">梳理现有实现</div>
+      <label class="task"><input type="checkbox" checked><span>当前工程没有调度器；Phase 3 的 TaskRunner 已能手动跑完整一轮</span></label>
+      <label class="task"><input type="checkbox" checked><span><code>back_end/app/main.py</code> 启动与关闭钩子，确认调度挂在 FastAPI 进程内</span></label>
+      <label class="task"><input type="checkbox" checked><span>对照本次方案，判定收尾类型为功能改进，走 <code>docs/release/</code></span></label>
+    </div>
+
+    <div class="task-group ref">
+      <div class="task-group-title">架构对照点（本 Phase 对照点）</div>
+      <label class="task"><input type="checkbox" checked><span>架构 §02 / §04：进程内调度、schedule_enabled、同一任务不重叠、到点不依赖网页 Cookie</span></label>
+      <label class="task"><input type="checkbox" checked><span>方案 §05 TaskScheduler；不新增端口，不把定时器放进 agent loop</span></label>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-title">任务清单</div>
+      <label class="task"><input type="checkbox" checked><span>4.1 <code>TaskScheduler</code> 支持 daily_at 与 interval_minutes；只处理 schedule_enabled=true</span></label>
+      <label class="task"><input type="checkbox" checked><span>4.2 到点走同一条 TaskRunner 与 TaskStartGuard；检测失败本拍不进入 running，last_error 记下原因</span></label>
+      <label class="task"><input type="checkbox" checked><span>4.3 running 时到点跳过；停止定时不打断当前轮；立即运行不受 schedule_enabled 限制</span></label>
+      <label class="task"><input type="checkbox" checked><span>4.4 进程重启：恢复已启动定时；无锁且心跳超时的 running 收口为 failed，窗口不推进</span></label>
+      <label class="task"><input type="checkbox" checked><span>4.5 到点运行不依赖当时网页 Cookie。任务页定时按钮已在 Phase 3 落地，本阶段核对着调度：未启动显示启动定时，启动后显示停止定时；停止定时后到点不跑</span></label>
+      <label class="task"><input type="checkbox" checked><span>4.6 编写 <code>docs/release/2026-12-30-定时任务.md</code>，更新 <code>docs/release/README.md</code>。正文含元信息、概述、用户可感知变化、代码落点、验收、回滚</span></label>
+    </div>
+
+    <div class="task-group verify">
+      <div class="task-group-title">verify 验收标准</div>
+      <label class="task"><input type="checkbox" checked><span>未启动定时的任务到点不跑；启动后到点与立即运行走同一条 workflow</span></label>
+      <label class="task"><input type="checkbox" checked><span>同一任务 running 时第二次触发被跳过或返回 409</span></label>
+      <label class="task"><input type="checkbox" checked><span>停止定时后到点不再自动跑；若当时正在跑，本轮继续</span></label>
+      <label class="task"><input type="checkbox" checked><span>管理员用量面板能按产品桶看到该任务编译与报告 run；普通用户 403</span></label>
+      <label class="task"><input type="checkbox" checked><span><code>source ~/agent_venv/bin/activate &amp;&amp; pytest back_end/wikiinsight/test_task_scheduler.py -v</code></span></label>
+      <label class="task"><input type="checkbox" checked><span><code>source ~/agent_venv/bin/activate &amp;&amp; pytest back_end/ -v</code></span></label>
+      <label class="task"><input type="checkbox" checked><span><code>cd front_end &amp;&amp; npm test</code></span></label>
+      <label class="task"><input type="checkbox" checked><span><code>cd front_end &amp;&amp; npm run build</code></span></label>
+      <label class="task"><input type="checkbox" checked><span>功能改进：已写 <code>docs/release/2026-12-30-定时任务.md</code>，并更新 <code>docs/release/README.md</code></span></label>
+    </div>
+  </div>
+
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>阶段顺序</td><td>卡片与凭据入库 → 窗口下载与逐页编译 → 报告、目录页、启停与停止本轮 → 进程内调度与 release</td></tr>
+          <tr><td>当前阶段目标</td><td>四个 Phase 已完成</td></tr>
+          <tr><td>完成门槛</td><td>前一 Phase verify 全绿才进入下一 Phase</td></tr>
+          <tr><td>收尾文档</td><td>功能改进 → docs/release/2026-12-30-定时任务.md</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="risk">
+  <h2><span class="icon">04</span> 风险与应对</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>编号</th><th>风险描述</th><th>影响</th><th>概率</th><th>应对策略</th><th>回滚方案</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>R1</td><td>凭据仍落 /tmp 或退出时被删，定时下载重启后失败</td><td>高</td><td>中</td><td>Phase 1 改 SQLite 入库；退出保留下载凭据；单测覆盖重启后仍能读密码</td><td>回退登录落盘改动，任务启动继续拒绝</td></tr>
+        <tr><td>R2</td><td>token 过期漏到 workflow，或重登失败仍推进窗口</td><td>高</td><td>中</td><td>过期处理只放 ICenterPageClient；失败本轮 failed，不推进</td><td>停运行入口，保留已下载 raw/</td></tr>
+        <tr><td>R3</td><td>编译 loop 缺 allow_tools / hook，或进度只留在对话里</td><td>高</td><td>中</td><td>InsightLoopLoader 一次装配；compile_queue 与 compiled_paths 落盘</td><td>停内层 loop，先保证下载落盘</td></tr>
+        <tr><td>R4</td><td>Stop 后锁未释放，或 canceled 显示成完成</td><td>高</td><td>中</td><td>对照 experience/02；停止本轮与停止定时分按钮分接口</td><td>停调度，只留手动运行</td></tr>
+        <tr><td>R5</td><td>用量接口未挂管理员依赖</td><td>高</td><td>低</td><td>前端按 admin/me 隐藏；后端 require_admin</td><td>卸下用量路由</td></tr>
+        <tr><td>R6</td><td>首页卡片契约扩展导致旧前端空白</td><td>中</td><td>中</td><td>前后端同阶段改 cards；npm test 覆盖 kind</td><td>首页回到手册外壳</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>最高风险</td><td>R1 凭据未持久化、R2 token 过期、R3 编译护栏与进度落盘、R4 Stop 收口</td></tr>
+          <tr><td>主要应对</td><td>按 Phase 先落盘再跑 loop；每阶段回归 pytest</td></tr>
+          <tr><td>回滚</td><td>关闭调度与任务路由，首页回到手册外壳；任务目录可整目录删除；用量可卸路由</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="verify">
+  <h2><span class="icon">05</span> 验收标准</h2>
+
+  <h3>功能验收</h3>
+  <div class="task-group verify">
+    <label class="task"><input type="checkbox" checked><span>对照现网旧行为已改成方案目标：卡片墙、凭据入库、用量图标、任务页目录树</span></label>
+    <label class="task"><input type="checkbox" checked><span>新建后加号仍在最后；任务卡只展示；编辑不能改 start_at；prompt 写入 task.yml</span></label>
+    <label class="task"><input type="checkbox" checked><span>启动前检测登录与模型；未登录、登录不了或没有模型不允许立即运行或启动定时</span></label>
+    <label class="task"><input type="checkbox" checked><span>网页退出后库内凭据保留；重启后不重新输入密码也能下载。token 过期自动重登且 workflow 不感知；重登失败本轮 failed</span></label>
+    <label class="task"><input type="checkbox" checked><span>一轮一个编译 loop 逐页 ingest；压缩后从 compile_queue / compiled_paths 续编。内层 loop 的 allow_tools 含 Skill 与 Bash，不含 AskUser</span></label>
+    <label class="task"><input type="checkbox" checked><span>成功才推进窗口；失败与 partial 不推进；partial 仍写日期报告并列出遗留，看板 status=failed、last_run_status=partial</span></label>
+    <label class="task"><input type="checkbox" checked><span>定时启停同一按钮；停止本轮记 canceled；未启动任务到点不跑；停止定时不打断当前轮</span></label>
+    <label class="task"><input type="checkbox" checked><span>离开任务页后后台继续跑；状态弹窗只看当前看板；报告按日期可打开。管理员用量面板能按产品桶看到编译与报告 run</span></label>
+  </div>
+
+  <h3>质量验收</h3>
+  <div class="task-group verify">
+    <label class="task"><input type="checkbox" checked><span><code>source ~/agent_venv/bin/activate &amp;&amp; pytest back_end/ -v</code>（全绿）</span></label>
+    <label class="task"><input type="checkbox" checked><span><code>cd front_end &amp;&amp; npm test</code></span></label>
+    <label class="task"><input type="checkbox" checked><span><code>cd front_end &amp;&amp; npm run build</code></span></label>
+    <label class="task"><input type="checkbox" checked><span>新增文件头部说明完整；测试文件一对一</span></label>
+  </div>
+
+  <h3>文档验收</h3>
+  <div class="task-group verify">
+    <label class="task"><input type="checkbox" checked><span>方案门禁为通过，本计划门禁为通过</span></label>
+    <label class="task"><input type="checkbox" checked><span>实现范围不超过方案 v0.11；发现方案缺口先回 design-doc</span></label>
+    <label class="task"><input type="checkbox" checked><span>最后阶段已写 <code>docs/release/2026-12-30-定时任务.md</code> 并更新 release 索引</span></label>
+  </div>
+
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>功能验收</td><td>对齐方案 §07 验证标准：启动检测、凭据入库、token 续期、逐页编译落盘、窗口推进、目录页、调度、用量权限</td></tr>
+          <tr><td>质量验收</td><td>pytest back_end/ -v；front_end 下 npm test 与 npm run build</td></tr>
+          <tr><td>文档验收</td><td>计划门禁明确；最后阶段 release 收尾落盘</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="timeline">
+  <h2><span class="icon">06</span> 时间估算</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Phase</th><th>预计工时</th><th>依赖</th></tr></thead>
+      <tbody>
+        <tr><td>Phase 1：任务存储与首页卡片</td><td>3 天</td><td>计划已通过</td></tr>
+        <tr><td>Phase 2：窗口、下载、编译</td><td>4 天</td><td>Phase 1</td></tr>
+        <tr><td>Phase 3：主题报告与任务目录页</td><td>4 天</td><td>Phase 2</td></tr>
+        <tr><td>Phase 4：调度与收尾文档</td><td>2 天</td><td>Phase 3</td></tr>
+        <tr style="font-weight:700"><td>总计</td><td>13 天</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="diagram">
+    <svg width="760" height="100" viewBox="0 0 760 100" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6" fill="none" stroke="#9ca3af" stroke-width="1.2"/>
+        </marker>
+      </defs>
+      <rect x="16" y="30" width="160" height="40" rx="6" fill="#1a1a2e"/>
+      <text x="96" y="55" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Phase 1</text>
+      <line x1="176" y1="50" x2="206" y2="50" stroke="#9ca3af" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="210" y="30" width="160" height="40" rx="6" fill="#0f3460"/>
+      <text x="290" y="55" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Phase 2</text>
+      <line x1="370" y1="50" x2="400" y2="50" stroke="#9ca3af" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="404" y="30" width="160" height="40" rx="6" fill="#3a6ea5"/>
+      <text x="484" y="55" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Phase 3</text>
+      <line x1="564" y1="50" x2="594" y2="50" stroke="#9ca3af" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="598" y="30" width="146" height="40" rx="6" fill="#2d7d46"/>
+      <text x="671" y="55" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Phase 4</text>
+    </svg>
+    <div class="caption">图：Phase 依赖关系（串行）</div>
+  </div>
+
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>总工时</td><td>13 天</td></tr>
+          <tr><td>关键依赖</td><td>计划已通过，可从 Phase 1 开工；后一 Phase 依赖前一 Phase verify 全绿</td></tr>
+          <tr><td>并发空间</td><td>四阶段串行。同一 Phase 内前后端可并行，但接口对照必须先对齐</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="next">
+  <h2><span class="icon">07</span> 下一步行动</h2>
+  <div class="action-list">
+    <div class="action-item"><div class="action-num">1</div><div class="action-text">四个 Phase 已完成。发布说明见 docs/release/2026-12-30-定时任务.md。</div></div>
+    <div class="action-item"><div class="action-num">2</div><div class="action-text">每天编码前核对本计划是否变更、验收点是否齐全。</div></div>
+    <div class="action-item"><div class="action-num">3</div><div class="action-text">Phase 4 完成后写 docs/release/2026-12-30-定时任务.md，并更新 release 索引。</div></div>
+  </div>
+
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>当前立即动作</td><td>Phase 2 窗口、下载、编译</td></tr>
+          <tr><td>待确认项</td><td>无。方案 v0.11 与本计划均已通过</td></tr>
+          <tr><td>推进条件</td><td>按 Phase 顺序实施；前一阶段 verify 全绿</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="callout success">
+    <div class="callout-title">本计划的最终结论</div>
+    <p>本计划按已通过方案 v0.11 拆成四个串行阶段，覆盖凭据入库、启动检测、宿主下载、逐页编译、日期报告、目录页、调度和用量入口。本轮评审通过，可以按 Phase 编码。最后阶段必须落盘 docs/release/2026-12-30-定时任务.md。主要风险是凭据持久化、token 续期、编译护栏与 Stop 收口。</p>
+  </div>
+</section>
+
+<section id="revision">
+  <h2><span class="icon">R</span> 修订记录</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>版本</th><th>日期</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>v0.1</td><td>2026-12-30</td><td>按方案 v0.11 初稿，四阶段串行，门禁待评审</td></tr>
+        <tr><td>v0.2</td><td>2026-12-30</td><td>doc-review：对照现网改为当前骨架；ICenterTokenService 提前到 Phase 1 供启动检测；补齐方案 API、心跳、partial 看板口径与 §07 验收。评审通过</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>当前版本</td><td>v0.2</td></tr>
+          <tr><td>本轮改动</td><td>现网事实、Phase 落点、验收清单与门禁</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="footer">WikiInsight · 定时任务实施计划 · v0.2 · 2026-12-30</div>
+</body>
+</html>

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>01｜定时任务子系统</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --c-primary: #1a1a2e; --c-accent: #0f3460; --c-accent-soft: #e8edf5;
+  --c-highlight: #3a6ea5; --c-success: #2d7d46; --c-success-bg: #eaf5ee;
+  --c-warning: #b8860b; --c-warning-bg: #fdf8ec; --c-danger: #c0392b; --c-danger-bg: #fdf0ee;
+  --c-info: #2980b9; --c-info-bg: #eaf2f8;
+  --c-gray-100: #f7f8fa; --c-gray-200: #ebedf0; --c-gray-600: #4b5563; --c-gray-700: #374151;
+  --max-width: 1100px; --radius-lg: 10px; --shadow-sm: 0 1px 3px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 14px rgba(0,0,0,.08);
+}
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.75; color: var(--c-gray-700); background: var(--c-gray-100);
+}
+.cover {
+  background: linear-gradient(135deg, var(--c-primary), var(--c-accent) 60%, var(--c-highlight));
+  color: #fff; padding: 56px 32px 48px; text-align: center;
+}
+.cover h1 { font-size: 2rem; font-weight: 700; margin-bottom: 10px; }
+.cover .subtitle { font-size: 1.05rem; opacity: .88; max-width: 780px; margin: 0 auto; }
+.cover .meta { margin-top: 22px; font-size: .85rem; opacity: .75; }
+.container { max-width: var(--max-width); margin: 0 auto; padding: 0 24px 64px; }
+.toc {
+  background: #fff; border: 1px solid var(--c-gray-200); border-radius: var(--radius-lg);
+  padding: 24px 28px; margin: -28px auto 32px; max-width: var(--max-width); box-shadow: var(--shadow-md);
+}
+.toc-title { font-weight: 700; color: var(--c-primary); margin-bottom: 12px; }
+.toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 20px; }
+.toc-grid a { color: var(--c-gray-600); text-decoration: none; font-size: .92rem; }
+.toc-grid .num { color: var(--c-highlight); font-weight: 600; width: 26px; display: inline-block; }
+section {
+  background: #fff; border-radius: var(--radius-lg); padding: 32px 36px; margin-bottom: 24px;
+  border: 1px solid var(--c-gray-200); box-shadow: var(--shadow-sm);
+}
+section h2 { font-size: 1.35rem; color: var(--c-primary); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--c-accent-soft); }
+section h3 { font-size: 1.08rem; color: var(--c-primary); margin: 22px 0 10px; }
+p, li { margin-bottom: 8px; } ul, ol { margin: 8px 0 14px 22px; }
+.callout { border-radius: 6px; padding: 14px 18px; margin: 14px 0; border-left: 4px solid; font-size: .93rem; }
+.callout.info { background: var(--c-info-bg); border-color: var(--c-info); }
+.callout.success { background: var(--c-success-bg); border-color: var(--c-success); }
+.callout.warning { background: var(--c-warning-bg); border-color: var(--c-warning); }
+.callout-title { font-weight: 700; margin-bottom: 6px; }
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th { background: var(--c-primary); color: #fff; padding: 9px 12px; text-align: left; }
+td { padding: 9px 12px; border-bottom: 1px solid var(--c-gray-200); }
+tr:nth-child(even) td { background: var(--c-gray-100); }
+code { background: var(--c-accent-soft); padding: 2px 6px; border-radius: 3px; font-size: .88em; }
+.flow-diagram {
+  background: var(--c-gray-100); border: 1px solid var(--c-gray-200); border-radius: 6px;
+  padding: 16px 20px; font-family: ui-monospace, monospace; font-size: .82rem; white-space: pre-wrap; margin: 12px 0;
+}
+a { color: var(--c-highlight); }
+.footer { text-align: center; padding: 24px; font-size: .82rem; color: var(--c-gray-600); }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>01｜定时任务子系统</h1>
+  <div class="subtitle">每个定时任务是一套独立 llm-wiki；窗口、下载、编译、报告、外层流水线与进程内调度的系统边界固定在本文。</div>
+  <div class="meta">WikiInsight · 架构 SSOT · 2026-12-30 · 类型：专题架构 · 修订：一轮一个编译 loop 逐页 ingest，本轮编译进度落盘</div>
+</div>
+
+<div class="container">
+<div class="toc">
+  <div class="toc-title">目录</div>
+  <div class="toc-grid">
+    <a href="#s1"><span class="num">01</span> 问题与动机</a>
+    <a href="#s2"><span class="num">02</span> 管什么、不管什么</a>
+    <a href="#s3"><span class="num">03</span> 整体结构</a>
+    <a href="#s4"><span class="num">04</span> 主流程</a>
+    <a href="#s5"><span class="num">05</span> 与相邻文档</a>
+    <a href="#s6"><span class="num">06</span> 一句话总纲</a>
+  </div>
+</div>
+
+<section id="s1">
+  <h2>01 · 问题与动机</h2>
+  <p>当前骨架只有登录、模型配置、使用手册和首页外壳。产品要按任务定时盯 iCenter 页面变化，下载正文，编译 wiki，再出报告。这条链路会长期被首页卡片、任务目录页、调度和报告共用，需要一份专题架构，避免每个方案各自发明目录、窗口、常驻 prompt、调度叫醒方式和技能边界。</p>
+  <p>对照骨架事实：前端 <code>front_end:3005</code>，后端 <code>back_end:9300</code>，前缀 <code>/wikiinsight</code>，数据根 <code>.wiki_insight/</code>。登录与模型配置仍走 <code>/api/auth</code>、<code>/api/llm-config</code>。定时下载还要求登录凭据在进程重启后仍可用，并且能在 token 过期后自动重登。内层编译和报告必须带上 workflow 工程护栏：计费账本、工具 <code>allow_tools</code>、hook。首页要把 new_agent 的用量图标和用量面板能力迁过来。</p>
+</section>
+
+<section id="s2">
+  <h2>02 · 管什么、不管什么</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>事项</th><th>本文负责</th><th>交给其他文档</th></tr></thead>
+      <tbody>
+        <tr><td>任务数据根与每任务独立 llm-wiki</td><td>是</td><td>—</td></tr>
+        <tr><td>时间窗口与成功后推进起点</td><td>是</td><td>—</td></tr>
+        <tr><td>宿主下载、llm-wiki 编译、报告总结的职责切分</td><td>是</td><td>—</td></tr>
+        <tr><td>进程内调度、同一任务不重叠运行</td><td>是</td><td>—</td></tr>
+        <tr><td>任务级定时启停：schedule_enabled，调度只叫醒已启动的任务</td><td>是</td><td>—</td></tr>
+        <tr><td>外层固定流水线、内层编译与报告 agent loop</td><td>是</td><td>—</td></tr>
+        <tr><td>自动化 workflow 护栏：headless、禁 AskUser、allow_tools、hook / LoopGuard、计费账本、Stop 收口、产品桶锚定</td><td>是</td><td>—</td></tr>
+        <tr><td>首页管理员用量图标与用量面板：复用 SDK，查询内层 loop 的计费账本</td><td>是</td><td>—</td></tr>
+        <tr><td>登录后权限：仅工号 10041713 为管理员；配置、新建任务、任务写操作仅管理员；普通用户只读查看</td><td>是</td><td><a href="../design-docs/02_权限限制.html">design-docs/02_权限限制.html</a></td></tr>
+        <tr><td>task.yml 常驻 prompt、每轮从磁盘重注入</td><td>是</td><td>—</td></tr>
+        <tr><td>后台运行的观测权威：state.yml 看当前，runs/ 记每轮，reports/ 记成功轮和超上限 partial 轮的主题报告</td><td>是</td><td>—</td></tr>
+        <tr><td>定时下载所需的登录凭据持久化、token 获取与过期重登</td><td>是</td><td>—</td></tr>
+        <tr><td>任务启动前检测登录与模型；登录不了或没有可用模型则不允许启动</td><td>是</td><td>—</td></tr>
+        <tr><td>token 过期自动重登对 workflow 透明，续期落在下载客户端</td><td>是</td><td>—</td></tr>
+        <tr><td>发现变化与下载由宿主确定性客户端完成，不走 space Skill</td><td>是</td><td>—</td></tr>
+        <tr><td>页面控件、接口字段、状态矩阵</td><td>否</td><td><a href="../design-docs/01_定时任务.html">design-docs/01_定时任务.html</a></td></tr>
+        <tr><td>Phase 验收与编码顺序</td><td>否</td><td>实施计划</td></tr>
+        <tr><td>登录与模型配置的接口路径、端口与 Docker</td><td>否</td><td>路径仍是 /api/auth、/api/llm-config；端口与 Docker 保持不变</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout warning">
+    <div class="callout-title">不做</div>
+    不改写 <code>llm-wiki</code> 技能正文。不把 new_agent 的单页卡片编译器搬回来。第一版不做邮件或消息推送。不新增独立调度进程或新端口。第一版不把 CronCreate 一类定时工具迁入 SDK，也不把定时器放进 agent loop。不做通用角色市场；每个任务就是一种窄角色实例。新建任务不自动启动定时。第一版不做 SSE 进度树，也不另做运行列表页；后台观测以任务目录落盘为准。定时下载不走 <code>studio-space-manager</code> Skill；该技能可留在仓库，但不作为本链路入口。不自建用量表；用量面板不改任务目录观测权威。
+  </div>
+</section>
+
+<section id="s3">
+  <h2>03 · 整体结构</h2>
+  <div class="flow-diagram">front_end（Next.js :3005）
+        │  首页卡片 / 任务目录浏览页
+        │  管理员：配置卡、加号、任务操作按钮
+        │  普通用户：只看手册、任务卡与目录
+        │  管理员 footer 用量图标 → 用量面板
+        ▼
+back_end（FastAPI :9300）
+        │  /wikiinsight/home/cards
+        │  /wikiinsight/tasks*     读：已登录；写：仅管理员
+        │  /api/llm-config*        仅管理员
+        │  /api/usage-audit/*     仅管理员；SDK 只读路由
+        │  进程内 TaskScheduler 到点叫醒 TaskRunner
+        │  TaskRunner 启动前检测登录与模型
+        │  TaskRunner 外层固定流水线
+        ├── 宿主下载客户端         发现变化、下载 Markdown 到 raw/
+        │     └── ICenterTokenService  内部取 token，过期则重登；workflow 不感知
+        ├── llm-wiki（原版）+ agent loop   编译该任务 wiki
+        │     allow_tools + hook / LoopGuard + 计费账本
+        └── 主题 / 报告 agent loop         识别 3–5 个主题并写 report
+              allow_tools + hook / LoopGuard + 计费账本
+                │
+                ▼
+.wiki_insight/tasks/&lt;task_id&gt;/     每任务一套独立 llm-wiki</div>
+  <h3>数据目录</h3>
+  <div class="flow-diagram">.wiki_insight/tasks/&lt;task_id&gt;/
+├── task.yml       名称、地址、描述、常驻 prompt、定时、schedule_enabled、配置的起始时间
+├── state.yml      当前看板：窗口起点、运行状态、阶段、心跳、最近一轮结果、最近主题
+├── runs/          每轮一份运行记录；失败或取消也保留
+├── raw/           下载层：稳定页目录、meta.md、content.md
+├── wiki/          原版 llm-wiki 编译产物、index.md、log.md
+└── reports/       按日期命名的主题报告；成功轮和超上限 partial 轮写入</div>
+  <ul>
+    <li>下载层与 new_agent 的 iCenter Wiki 一致：页目录保持稳定，先写 <code>meta.md</code>，满足变化条件再写 <code>content.md</code>。该层目录名就是 <code>raw/</code>。发现与下载由宿主确定性代码完成，对齐 new_agent 把 meta 刷新从 Skill 剥离的做法。</li>
+    <li>网页登录仍走 <code>/api/auth</code>。登录成功后把用户名和加密密码写入 SQLite，供之后的定时下载取 token。模型配置继续用现有 SQLite。凭据库落在 <code>.wiki_insight/persistence/</code>，跟模型配置一样随数据卷保留。</li>
+    <li>iCenter token 只放进程内存。宿主下载客户端在发请求时自行取 token。运行中若判定 token 过期，用库内用户名和密码重新登录取 token，再重试该次请求。外层 workflow 只调用发现和下载，不读取 token，也不处理过期分支。密码和 token 不进任务目录、prompt、报告和观测文件。</li>
+    <li>启动任务前必须能登录并且任务所有者有可用模型。登录不了，或没有可用模型，都不允许启动。立即运行、启动定时、调度到点都走同一道启动检测。</li>
+    <li>编译层使用原版 llm-wiki：<code>raw/</code> 中的 <code>content.md</code> 作为不可改原料，<code>wiki/</code> 由技能维护。不改技能契约，也不再另建第二套原料目录。</li>
+    <li>任务之间不共用 <code>raw/</code>、<code>wiki/index.md</code>、<code>wiki/log.md</code>。</li>
+    <li>任务打开后，主窗口按这棵目录树浏览。状态按钮只看当前看板；每一轮的运行记录和报告从目录树打开。</li>
+    <li>每个任务是一种窄角色实例：盯这些地址，按窗口下载，编译 wiki，按主题写报告。新建任务即新建该角色实例。</li>
+    <li><code>task.yml</code> 与常驻 <code>prompt</code> 每轮从磁盘重读，注入本轮系统指令。它们不依赖对话历史，避免被上下文压缩丢掉。</li>
+    <li><code>state.yml</code> 是当前看板和任务记忆：窗口水位、当前阶段、心跳、最近一轮结果、最近主题。跨轮不靠开放聊天记忆。</li>
+    <li>一轮 workflow 在后端后台跑。观测权威在磁盘，不依赖前台当时是否打开、也不依赖浏览器事件流。前台只投影磁盘状态。</li>
+    <li><code>raw/</code> 与 <code>wiki/</code> 是累计工作区，后一轮会改写已有文件。按轮回看走 <code>runs/</code>；成功轮和超上限 partial 轮另有 <code>reports/</code>。</li>
+    <li>新建任务默认 <code>schedule_enabled=false</code>。用户点启动定时时先做启动检测，通过后调度才按 <code>schedule</code> 叫醒；点停止定时后不再到点触发。停止定时不打断正在跑的一轮。</li>
+    <li>一轮运行按链式 workflow 落地。护栏是产品契约，对照 <a href="../experience/03_workflow-agent-loop-defense.html">03</a>、<a href="../experience/04_workflow-run-tree-usage-audit.md">04</a>、<a href="../experience/02_host-cancel-stop-pitfalls.md">02</a>、<a href="../experience/05_agent-tool-lifecycle-leaf-scope.html">05</a>。内层 loop 必须预批 <code>allow_tools</code>（Skill 与 Bash 成对），挂 PRE/POST hook 与 LoopGuard，打开用量审计开关写入 SDK 计费账本。</li>
+    <li>用量账本由 SDK 写在 <code>$HOME/.langchain_agentx/projects/</code>，容器已挂该卷。首页 footer 给管理员用量图标；点开后看产品桶、run 树、token 与估算成本。面板是 SDK 能力，本仓只装配，不重写账本。</li>
+    <li>登录后唯一管理员是工号 <code>10041713</code>。模型配置、新建任务、任务编辑/删除/运行/定时/停止本轮只允许管理员。已登录普通用户可以查看任务卡、目录树、文件和当前看板。footer 设置仍给所有人登录和退出；登录后的模型配置区只对管理员出现。</li>
+    <li>用量查询失败或关闭审计开关，不得改变任务运行结果。任务页观测仍以 <code>state.yml</code>、<code>runs/</code>、<code>reports/</code> 为准。</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2>04 · 主流程</h2>
+  <div class="flow-diagram">外部调度或手动运行
+  → TaskRunner 检测登录与模型：登录不了或没有可用模型，则拒绝启动
+  → 检测通过后进入 running，从磁盘重读 task.yml / state.yml
+  → 定窗口 → 发现变化 → 下载
+  → 下载客户端内部持有 token；过期则自动重登后继续本次请求
+  → 一个内层 agent loop 按本轮清单逐页编译 llm-wiki（进度落盘；allow_tools、hook、计费已打开）
+  → 内层 agent loop 识别主题并写 report（同样带护栏与计费）
+  → 每轮收口写入 runs/；成功轮和超上限 partial 轮在 wiki 完成后写 reports/；仅成功推进起点</div>
+  <ul>
+    <li>定时与手动运行走同一条 <code>TaskRunner</code>。调度在 FastAPI 进程内，且只叫醒 <code>schedule_enabled=true</code> 的任务。到点运行不依赖当时浏览器是否仍持有网页 Cookie。</li>
+    <li>启动检测看任务所有者的持久化凭据能否登录取 token，以及该所有者是否有可用模型。手动启动还要求当前网页会话有效。检测失败时不进入 <code>running</code>，不启动外层 workflow。</li>
+    <li>下载使用任务 <code>owner_user_id</code> 的持久化凭据。token 生命周期短于定时周期。启动检测只确认当时能登录；进入 workflow 之后，取 token 和过期重登由下载客户端自己完成，workflow 与内层 loop 都不感知 token。</li>
+    <li>运行中重登失败属于本轮失败，窗口不推进。启动检测失败不属于一轮运行。</li>
+    <li>运行期间持续更新 <code>state.yml</code> 的阶段、心跳和进度。用户离开任务页后，后台继续跑，状态仍以磁盘为准。</li>
+    <li>进程重启后，无锁且心跳超时的 <code>running</code> 收口为 <code>failed</code>，并写入该轮 <code>runs/</code>，窗口不推进。</li>
+    <li>每一轮结束都写入 <code>runs/</code>，含窗口、结果、计数和失败原因。成功轮，以及变化页超过上限、已处理页编译完成的 partial 轮，再写 <code>reports/</code>，文件名主干与该轮运行记录对齐。partial 轮的报告写明遗留页。失败或取消轮通常没有报告。</li>
+    <li>外层步骤由代码固定：窗口、下载范围、目录名、成功才推进起点，不交给模型临场决定。实现形态是 ChainingWorkflow，节点顺序一次定死。</li>
+    <li>内层 loop 必须 headless、permission_mode=auto、不注册 AskUser；预批 allow_tools，挂 PRE/POST hook 与 LoopGuard，打开计费。写根限制在该任务目录。短流水线默认不 fork。</li>
+    <li>停止本轮走 cancel_tree(L0) 收口，终态记 canceled/failed，窗口不推进，并释放任务锁。</li>
+    <li>内层 agent loop 只用于编译 wiki 和写主题报告，并加载对应技能。第一版编译一轮只开一个 loop，按本轮待编译清单逐页 ingest；每页完成后把进度写到本轮 runs/。上下文压缩后从磁盘清单续编。默认不按页 fork 子代理。</li>
+    <li>每轮开始把地址、窗口、常驻 prompt 写入本轮系统指令。描述给人看，prompt 给主题和报告加权；prompt 为空时回退到描述。</li>
+    <li>首轮窗口：任务配置的起始时间 → 本轮 <code>run_started_at</code>。</li>
+    <li>之后窗口：上一轮成功写下的起点 → 本轮 <code>run_started_at</code>。</li>
+    <li>窗口左闭右开：<code>[window_start, run_started_at)</code>。</li>
+    <li>整轮成功（下载完成、编译完成、report 写完、无超上限遗留）才把起点改成本轮 <code>run_started_at</code>。失败不推进。</li>
+    <li>同一任务上一轮未结束时，定时触发直接跳过。</li>
+    <li>report 围绕 3–5 个主题叙述；每轮可重识别主题，主题变化则调整后再写报告。</li>
+  </ul>
+</section>
+
+<section id="s5">
+  <h2>05 · 与相邻文档</h2>
+  <ul>
+    <li>架构索引：<a href="README.md">docs/architecture/README.md</a></li>
+    <li>本功能方案：<a href="../design-docs/01_定时任务.html">docs/design-docs/01_定时任务.html</a></li>
+    <li>Workflow 构建经验：<a href="../experience/README.md">docs/experience/README.md</a></li>
+    <li>意图原稿：仓库根目录 <code>aim.md</code>。数据根与技能边界以本文和方案为准：数据在 <code>.wiki_insight/</code>，llm-wiki 用原版。</li>
+  </ul>
+</section>
+
+<section id="s6">
+  <h2>06 · 一句话总纲</h2>
+  <div class="callout success">
+    <div class="callout-title">总纲</div>
+    每个定时任务独占 <code>.wiki_insight/tasks/&lt;task_id&gt;/</code> 这一套 llm-wiki，也是一种窄角色实例。登录凭据入库保存。启动前必须能登录且有可用模型，否则不允许启动。进程内调度到点叫醒外层固定流水线。宿主客户端按窗口下载，token 过期则在客户端内自动重登，workflow 不感知。原版 llm-wiki 与报告走内层 agent loop，并带上 allow_tools、hook 与计费。只有整轮成功才推进窗口起点。后台观测以磁盘为准：状态按钮看当前看板，每轮记录落在 <code>runs/</code>。管理员从首页用量图标查看 SDK 计费账本。
+  </div>
+</section>
+</div>
+
+<div class="footer">WikiInsight · 架构 SSOT · 01 定时任务子系统</div>
+</body>
+</html>

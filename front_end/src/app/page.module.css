@@ -142,7 +142,8 @@
   flex: 1;
   display: flex;
   overflow-y: auto;
-  padding: 1rem 0 0.5rem;
+  padding: 1rem 0 1rem;
+  min-height: 0;
 }
 
 .mainInner {
@@ -158,6 +159,7 @@
   border-radius: 0.5rem;
   padding: 1.5rem;
   display: flex;
+  overflow: auto;
 }
 
 /* Projects Section */
@@ -406,4 +408,60 @@
 
 .footerIconBtn:hover {
   background: color-mix(in srgb, var(--accent-primary) 10%, transparent);
+}
+
+.cardsStatus,
+.cardsError {
+  margin: 0.5rem 0 1rem;
+  color: var(--muted);
+}
+
+.cardsError {
+  color: var(--highlight);
+}
+
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.taskCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 8.5rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  background: var(--background);
+  color: var(--foreground);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.taskCard:hover {
+  border-color: var(--accent-primary);
+}
+
+.taskCard:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.taskCardTitle {
+  font-weight: 700;
+}
+
+.taskCardMeta {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.addCard {
+  border-style: dashed;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }

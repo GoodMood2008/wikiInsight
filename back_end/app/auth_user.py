@@ -20,6 +20,17 @@ async def get_authenticated_user_id(request: Request) -> str:
     return _auth_svc.verify_token(token)
 
 
+async def get_optional_user_id(request: Request) -> str | None:
+    """有有效 Cookie 则返回 user_id，否则返回 None。首页卡片用。"""
+    token = request.cookies.get("access_token")
+    if not token:
+        return None
+    try:
+        return _auth_svc.verify_token(token)
+    except HTTPException:
+        return None
+
+
 async def require_admin(request: Request) -> str:
     """管理员校验通过则返回 user_id，否则 401/403。"""
     user_id = await get_authenticated_user_id(request)

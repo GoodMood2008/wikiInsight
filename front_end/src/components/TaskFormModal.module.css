@@ -1,0 +1,88 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 32rem;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.field input,
+.field textarea,
+.field select,
+.urlRow input {
+  border: 1px solid var(--border-color);
+  border-radius: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.urlRow {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.urlRow input {
+  flex: 1;
+}
+
+.readonly {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--highlight);
+  font-size: 0.85rem;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.actions button,
+.header button,
+.urlRow button,
+.field button {
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--foreground);
+  border-radius: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+}

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>权限限制-2026-12-30 — 实施计划</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --c-primary: #1a1a2e; --c-primary-light: #16213e; --c-accent: #0f3460; --c-accent-soft: #e8edf5;
+  --c-highlight: #3a6ea5; --c-highlight-bg: #f0f5fc;
+  --c-success: #2d7d46;  --c-success-bg: #eaf5ee;
+  --c-warning: #b8860b;  --c-warning-bg: #fdf8ec;
+  --c-danger: #c0392b;   --c-danger-bg: #fdf0ee;
+  --c-info: #2980b9;     --c-info-bg: #eaf2f8;
+  --c-gray-100: #f7f8fa;  --c-gray-200: #ebedf0; --c-gray-300: #d1d5db; --c-gray-400: #9ca3af;
+  --c-gray-500: #6b7280;  --c-gray-600: #4b5563; --c-gray-700: #374151; --c-gray-800: #1f2937; --c-gray-900: #111827;
+  --max-width: 1100px; --radius: 6px; --radius-lg: 10px; --shadow-sm: 0 1px 3px rgba(0,0,0,.06); --shadow-md: 0 4px 14px rgba(0,0,0,.08);
+}
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.75; color: var(--c-gray-700); background: var(--c-gray-100);
+}
+.cover {
+  background: linear-gradient(135deg, var(--c-primary) 0%, var(--c-accent) 60%, var(--c-highlight) 100%);
+  color: #fff; padding: 56px 40px 48px; text-align: center; position: relative; overflow: hidden;
+}
+.cover::before {
+  content: ""; position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0v60M0 30h60' stroke='rgba(255,255,255,.04)' stroke-width='1'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.cover h1 { font-size: 2rem; font-weight: 700; margin-bottom: 10px; position: relative; }
+.cover .subtitle { font-size: 1rem; opacity: .85; position: relative; }
+.cover .meta {
+  margin-top: 20px; font-size: .82rem; opacity: .7; position: relative;
+  display: flex; justify-content: center; gap: 24px; flex-wrap: wrap;
+}
+.cover .meta span { display: inline-flex; align-items: center; gap: 4px; }
+.cover .status-badge {
+  display: inline-block; margin-top: 16px; padding: 6px 20px;
+  border-radius: 20px; font-size: .85rem; font-weight: 600;
+  background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3);
+  position: relative;
+}
+.container { max-width: var(--max-width); margin: 0 auto; padding: 0 28px; }
+.content { padding: 0 0 80px; }
+.toc {
+  background: #fff; border: 1px solid var(--c-gray-200); border-radius: var(--radius-lg);
+  padding: 24px 30px; margin: -28px auto 36px; max-width: var(--max-width);
+  box-shadow: var(--shadow-md); position: relative; z-index: 1;
+}
+.toc-title { font-size: 1rem; font-weight: 700; color: var(--c-primary); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid var(--c-accent-soft); }
+.toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 20px; }
+.toc-grid a { color: var(--c-gray-600); text-decoration: none; font-size: .88rem; padding: 3px 0; }
+.toc-grid .num { display: inline-block; width: 22px; color: var(--c-highlight); font-weight: 600; }
+section {
+  background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+  padding: 32px 36px; margin-bottom: 24px; border: 1px solid var(--c-gray-200);
+}
+section h2 {
+  font-size: 1.3rem; font-weight: 700; color: var(--c-primary);
+  margin-bottom: 18px; padding-bottom: 8px; border-bottom: 2px solid var(--c-accent-soft);
+  display: flex; align-items: center; gap: 10px;
+}
+section h2 .icon {
+  width: 26px; height: 26px; background: var(--c-accent-soft); border-radius: var(--radius);
+  display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; flex-shrink: 0;
+}
+section h3 { font-size: 1.08rem; font-weight: 600; color: var(--c-primary-light); margin: 24px 0 10px; padding-left: 12px; border-left: 3px solid var(--c-highlight); }
+p { margin-bottom: 12px; }
+ul, ol { margin: 6px 0 14px 22px; }
+li { margin-bottom: 4px; }
+.progress-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+.progress-bar .phase-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: .82rem; font-weight: 500;
+  border: 1px solid var(--c-gray-200); background: var(--c-gray-100);
+}
+.progress-bar .phase-pill.pending { color: var(--c-gray-500); }
+.progress-bar .phase-pill.done { background: var(--c-success-bg); border-color: #b2dfdb; color: var(--c-success); }
+.progress-bar .phase-pill.active { background: var(--c-warning-bg); border-color: #f5e6a3; color: var(--c-warning); }
+.phase {
+  background: var(--c-gray-100); border: 1px solid var(--c-gray-200);
+  border-radius: var(--radius-lg); padding: 24px 28px; margin-bottom: 20px;
+}
+.phase h3 {
+  font-size: 1.1rem; font-weight: 700; color: var(--c-primary);
+  margin: 0 0 14px; padding: 0; border: none;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.phase-status { font-size: .75rem; font-weight: 600; padding: 3px 10px; border-radius: 12px; }
+.phase-status.pending { background: var(--c-gray-200); color: var(--c-gray-500); }
+.phase-status.done { background: var(--c-success-bg); color: var(--c-success); }
+.phase-status.active { background: var(--c-warning-bg); color: var(--c-warning); }
+.phase-goal {
+  font-size: .93rem; color: var(--c-gray-600); margin-bottom: 16px;
+  padding: 10px 14px; background: var(--c-highlight-bg); border-radius: var(--radius); border-left: 3px solid var(--c-highlight);
+}
+.task-group { margin-bottom: 14px; }
+.task-group-title {
+  font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--c-highlight); margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--c-gray-200);
+}
+.task-group.verify .task-group-title { color: var(--c-success); }
+.task-group.ref .task-group-title { color: var(--c-info); }
+label.task {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 10px; margin-bottom: 2px; border-radius: var(--radius); cursor: pointer; font-size: .92rem; color: var(--c-gray-700);
+}
+label.task:hover { background: rgba(58,110,165,.06); }
+label.task input[type="checkbox"] {
+  width: 17px; height: 17px; margin-top: 2px; flex-shrink: 0; accent-color: var(--c-highlight); cursor: pointer;
+}
+label.task input[type="checkbox"]:checked + span { color: var(--c-gray-400); text-decoration: line-through; }
+.callout { border-radius: var(--radius); padding: 14px 18px; margin: 14px 0; font-size: .92rem; border-left: 4px solid; }
+.callout.info    { background: var(--c-info-bg);    border-color: var(--c-info);    color: #1a5276; }
+.callout.success { background: var(--c-success-bg); border-color: var(--c-success); color: #1e5631; }
+.callout.warning { background: var(--c-warning-bg); border-color: var(--c-warning); color: #7a5c00; }
+.callout .callout-title { font-weight: 700; margin-bottom: 4px; }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+th { background: var(--c-primary); color: #fff; font-weight: 600; text-align: left; padding: 9px 12px; }
+td { padding: 9px 12px; border-bottom: 1px solid var(--c-gray-200); vertical-align: top; }
+tr:nth-child(even) td { background: var(--c-gray-100); }
+code { background: var(--c-accent-soft); color: var(--c-accent); padding: 2px 5px; border-radius: 3px; font-family: "JetBrains Mono", Consolas, monospace; font-size: .86em; }
+.diagram { background: #fff; border: 1px solid var(--c-gray-200); border-radius: var(--radius); padding: 20px; margin: 16px 0; text-align: center; overflow-x: auto; }
+.diagram .caption { font-size: .82rem; color: var(--c-gray-500); margin-top: 10px; font-style: italic; }
+.semantic-block {
+  margin: 18px 0; border: 1px dashed var(--c-gray-300); border-radius: var(--radius); padding: 14px 16px; background: #fcfcfd;
+}
+.semantic-block .semantic-title {
+  font-size: .82rem; font-weight: 700; color: var(--c-highlight); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 10px;
+}
+.action-list { margin: 10px 0; }
+.action-item {
+  display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--c-gray-200);
+}
+.action-item:last-child { border-bottom: none; }
+.action-num {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--c-highlight); color: #fff; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: .82rem; flex-shrink: 0;
+}
+.action-text { font-size: .93rem; color: var(--c-gray-700); padding-top: 3px; }
+.footer { text-align: center; padding: 28px 20px; font-size: .8rem; color: var(--c-gray-400); border-top: 1px solid var(--c-gray-200); background: var(--c-gray-100); }
+a { color: var(--c-highlight); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <h1>权限限制实施计划</h1>
+  <div class="subtitle">唯一管理员 10041713；配置与任务写操作仅管理员；普通用户只读</div>
+  <div class="meta"><span>2026-12-30</span><span>方案 02_权限限制.html v0.1</span></div>
+  <div class="status-badge">已完成 · v0.1</div>
+</div>
+<nav class="toc"><div class="toc-title">目录</div>
+  <div class="toc-grid">
+    <a href="#s0"><span class="num">00</span>门禁</a>
+    <a href="#s1"><span class="num">01</span>目标</a>
+    <a href="#s2"><span class="num">02</span>范围</a>
+    <a href="#s3"><span class="num">03</span>架构对照</a>
+    <a href="#s4"><span class="num">04</span>Phase</a>
+    <a href="#s5"><span class="num">05</span>风险</a>
+    <a href="#s6"><span class="num">06</span>验收</a>
+    <a href="#s7"><span class="num">07</span>下一步</a>
+  </div>
+</nav>
+<div class="container content">
+<section id="s0"><h2>00 · 门禁</h2>
+  <p>方案 <a href="../../design-docs/02_权限限制.html">02_权限限制.html</a> 评审通过。本计划评审通过后编码。</p>
+  <p>计划评审结论：通过。</p>
+</section>
+<section id="s1"><h2>01 · 目标</h2>
+  <p>登录后仅 10041713 为管理员。配置卡、加号、任务操作仅管理员。普通用户只读查看。</p>
+</section>
+<section id="s2"><h2>02 · 范围</h2>
+  <p>改 AdminConfig、首页卡片、任务读写鉴权、模型配置鉴权、首页与任务页与设置弹窗。不改端口、前缀、数据目录。</p>
+</section>
+<section id="s3"><h2>03 · 架构对照</h2>
+  <p>对照 docs/architecture/01_定时任务子系统.html 权限条目。写接口仅管理员，读接口已登录可看。</p>
+</section>
+<section id="s4"><h2>04 · Phase</h2>
+  <div class="phase">
+    <h3>Phase 1：后端鉴权 <span class="phase-status done">已完成</span></h3>
+    <div class="phase-goal">is_admin 只认 10041713；卡片按角色返回；任务写与模型配置 403。</div>
+    <div class="task-group"><div class="task-group-title">梳理现有实现</div>
+      <label class="task"><input type="checkbox" checked><span>AdminConfig.is_admin 读库</span></label>
+      <label class="task"><input type="checkbox" checked><span>HomeCardService 已登录即给配置卡和加号</span></label>
+      <label class="task"><input type="checkbox" checked><span>tasks / llm-config 仅校验登录</span></label>
+    </div>
+    <div class="task-group ref"><div class="task-group-title">架构对照点</div>
+      <label class="task"><input type="checkbox" checked><span>docs/architecture/01_定时任务子系统.html 权限条目</span></label>
+    </div>
+    <div class="task-group"><div class="task-group-title">任务</div>
+      <label class="task"><input type="checkbox" checked><span>AdminConfig.is_admin 只认 10041713</span></label>
+      <label class="task"><input type="checkbox" checked><span>HomeCardService 按角色出卡；已登录列出全部任务</span></label>
+      <label class="task"><input type="checkbox" checked><span>任务读放开给已登录；写操作 require_admin</span></label>
+      <label class="task"><input type="checkbox" checked><span>llm-config 全部 require_admin</span></label>
+    </div>
+    <div class="task-group verify"><div class="task-group-title">验收</div>
+      <label class="task"><input type="checkbox" checked><span>pytest back_end/wikiinsight/test_home_card_service.py back_end/app/routers/test_home.py back_end/app/routers/test_tasks.py back_end/app/routers/test_llm_config.py back_end/app/routers/test_admin.py -v</span></label>
+    </div>
+  </div>
+  <div class="phase">
+    <h3>Phase 2：前端只读与收尾 <span class="phase-status done">已完成</span></h3>
+    <div class="phase-goal">配置卡、加号、任务操作按钮仅管理员可见。写 release。</div>
+    <div class="task-group"><div class="task-group-title">梳理现有实现</div>
+      <label class="task"><input type="checkbox" checked><span>首页配置卡对所有人可点；任务页操作按钮登录即可</span></label>
+    </div>
+    <div class="task-group"><div class="task-group-title">任务</div>
+      <label class="task"><input type="checkbox" checked><span>首页按后端卡片渲染；普通用户无配置卡和加号</span></label>
+      <label class="task"><input type="checkbox" checked><span>任务页操作按钮仅管理员</span></label>
+      <label class="task"><input type="checkbox" checked><span>设置弹窗模型配置仅管理员；去掉管理员名单入口</span></label>
+    </div>
+    <div class="task-group verify"><div class="task-group-title">验收</div>
+      <label class="task"><input type="checkbox" checked><span>pytest back_end/ -q</span></label>
+      <label class="task"><input type="checkbox" checked><span>cd front_end && npm test && npm run build</span></label>
+      <label class="task"><input type="checkbox" checked><span>功能改进：已写 docs/release/2026-12-30-权限限制.md，并更新 docs/release/README.md</span></label>
+    </div>
+  </div>
+</section>
+<section id="s5"><h2>05 · 风险</h2>
+  <p>只改前端会漏 403。回滚按文件恢复。</p>
+</section>
+<section id="s6"><h2>06 · 验收</h2>
+  <p>pytest back_end/ -q；npm test；npm run build；未登录首页无配置卡。</p>
+</section>
+<section id="s7"><h2>07 · 下一步</h2>
+  <p>编码与验收已完成。收尾见 docs/release/2026-12-30-权限限制.md。</p>
+</section>
+</div>
+</body>
+</html>

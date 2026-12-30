@@ -43,6 +43,19 @@ class TestAdminRouter(unittest.TestCase):
             assert data["user_id"] == "10041713"
             assert data["is_admin"] is True
 
+    def test_added_user_is_still_not_admin(self) -> None:
+        with self._mock_auth():
+            added = self.client.post(
+                "/wikiinsight/admin/add",
+                json={"user_id": "u1"},
+                cookies=self._auth_cookies(),
+            )
+            assert added.status_code == 200
+        with self._mock_auth("u1"):
+            resp = self.client.get("/wikiinsight/admin/me", cookies=self._auth_cookies("u1"))
+        assert resp.status_code == 200
+        assert resp.json()["is_admin"] is False
+
     def test_admin_crud(self) -> None:
         """管理员可以添加和删除其他管理员"""
         with self._mock_auth():

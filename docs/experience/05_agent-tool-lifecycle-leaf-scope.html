@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>05 · Agent 工具生命周期与 leaf 作用域经验</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --c-primary: #1a1a2e; --c-accent: #0f3460; --c-accent-soft: #e8edf5;
+  --c-highlight: #3a6ea5; --c-success: #2d7d46; --c-success-bg: #eaf5ee;
+  --c-warning: #b8860b; --c-warning-bg: #fdf8ec; --c-danger: #c0392b; --c-danger-bg: #fdf0ee;
+  --c-info: #2980b9; --c-info-bg: #eaf2f8;
+  --c-gray-100: #f7f8fa; --c-gray-200: #ebedf0; --c-gray-500: #6b7280; --c-gray-700: #374151;
+  --max-width: 1100px; --radius: 6px; --radius-lg: 10px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.06); --shadow-md: 0 4px 14px rgba(0,0,0,.08);
+}
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.75; color: var(--c-gray-700); background: var(--c-gray-100);
+}
+.cover {
+  background: linear-gradient(135deg, var(--c-primary) 0%, var(--c-accent) 60%, var(--c-highlight) 100%);
+  color: #fff; padding: 56px 40px 48px; text-align: center;
+}
+.cover h1 { font-size: 2.1rem; font-weight: 700; margin-bottom: 10px; }
+.cover .subtitle { opacity: .88; font-size: 1.05rem; max-width: 920px; margin: 0 auto; line-height: 1.65; }
+.cover .meta { margin-top: 22px; font-size: .85rem; opacity: .72; }
+.cover a { color: #bfdbfe; }
+.container { max-width: var(--max-width); margin: 0 auto; padding: 0 28px; }
+.toc {
+  background: #fff; border: 1px solid var(--c-gray-200); border-radius: var(--radius-lg);
+  padding: 24px 28px; margin: -28px auto 36px; box-shadow: var(--shadow-md); position: relative; z-index: 1;
+}
+.toc-title { font-weight: 700; color: var(--c-primary); margin-bottom: 12px; }
+.toc a { display: block; color: var(--c-gray-700); text-decoration: none; padding: 3px 0; font-size: .92rem; }
+.toc a:hover { color: var(--c-highlight); }
+.toc .num { color: var(--c-highlight); font-weight: 600; width: 28px; display: inline-block; }
+section {
+  background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+  padding: 28px 32px; margin-bottom: 22px; border: 1px solid var(--c-gray-200);
+}
+h2 { font-size: 1.35rem; color: var(--c-primary); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid var(--c-accent-soft); }
+h3 { font-size: 1.08rem; color: var(--c-accent); margin: 18px 0 8px; }
+p, li { margin-bottom: 8px; }
+ul, ol { padding-left: 1.3rem; margin-bottom: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 12px 0; }
+th, td { border: 1px solid var(--c-gray-200); padding: 8px 10px; text-align: left; vertical-align: top; }
+th { background: var(--c-accent-soft); color: var(--c-primary); }
+code { font-family: Consolas, "SF Mono", monospace; background: var(--c-accent-soft); padding: 1px 5px; border-radius: 4px; font-size: .88em; }
+.ascii {
+  font-family: Consolas, monospace; font-size: .82rem; background: #1f2937; color: #e5e7eb;
+  padding: 14px 16px; border-radius: var(--radius); overflow-x: auto; white-space: pre; margin: 12px 0;
+}
+.callout { border-radius: var(--radius); padding: 12px 14px; margin: 12px 0; border-left: 4px solid; }
+.callout.ok { background: var(--c-success-bg); border-color: var(--c-success); }
+.callout.warn { background: var(--c-warning-bg); border-color: var(--c-warning); }
+.callout.danger { background: var(--c-danger-bg); border-color: var(--c-danger); }
+.callout.info { background: var(--c-info-bg); border-color: var(--c-info); }
+.callout-title { font-weight: 700; margin-bottom: 4px; }
+.tag { display: inline-block; font-size: .75rem; padding: 1px 7px; border-radius: 999px; font-weight: 600; }
+.tag.learn { background: var(--c-success-bg); color: var(--c-success); }
+.tag.skip { background: var(--c-gray-200); color: var(--c-gray-500); }
+.tag.ctx { background: var(--c-info-bg); color: var(--c-info); }
+.footer-note { text-align: center; color: var(--c-gray-500); font-size: .85rem; padding: 24px 0 48px; }
+a { color: var(--c-highlight); }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Agent 工具生命周期与 leaf 作用域经验</h1>
+  <div class="subtitle">从 <code>match_sdk_dependencies</code> 事故与提速里抽出的工具原则：可变状态跟当前 Agent loop 走，单次调用先做成短活，执行槽留给进程里已有的 HITL</div>
+  <div class="meta">2026-12-22 · docs/experience/05 · 对标设计 93 · MyWiki T-001～T-007 / E-001～E-007</div>
+</div>
+
+<div class="container">
+  <div class="toc">
+    <div class="toc-title">目录</div>
+    <a href="#s0"><span class="num">00</span>一句话原则</a>
+    <a href="#s1"><span class="num">01</span>问题画像</a>
+    <a href="#s2"><span class="num">02</span>对上 MyWiki 工具规律</a>
+    <a href="#s3"><span class="num">03</span>生命周期：一个 leaf 一份实例</a>
+    <a href="#s4"><span class="num">04</span>事故链与修法顺序</a>
+    <a href="#s5"><span class="num">05</span>短 I/O、执行槽与 HITL</a>
+    <a href="#s6"><span class="num">06</span>和读状态七律的边界</a>
+    <a href="#s7"><span class="num">07</span>原则清单</a>
+    <a href="#s8"><span class="num">08</span>新工具开工检查清单</a>
+  </div>
+
+  <div class="content">
+
+<section id="s0">
+  <h2>00 · 一句话原则</h2>
+  <div class="callout ok">
+    <div class="callout-title">工具是一次调用的生命周期，可变状态跟当前 leaf 的这次 Agent loop 同生同灭</div>
+    MyWiki 把工具收成调用前、调用中、调用后七条规律。落到本仓组件扫描上，还要加上作用域：每个 leaf 自己 <code>create_component_scan_loader()</code>，该 leaf 的父 loop、Skill fork、02b/02c worker 共用同一批工具对象。对象上的缓存、锁、进行中合并，生命周期就是这个 leaf。进程级总表、跨 leaf 命中、给单个重工具另开线程池，都会把状态和等待面扩到整个后端进程，HITL 工作流也在这个进程里。
+  </div>
+  <p>规律 SSOT：<code>~/MyWiki/raw/OnPractice/axioms/tool-laws.md</code>。读缓存与消息同源见 <code>~/MyWiki/wiki/agent工程/工具状态生命周期七律-消息与读状态同进同退.md</code>。match 落地设计见 <a href="../design-docs/93_match契约提示独立库与自校验提速设计.html">设计 93</a> 第 17 章。</p>
+</section>
+
+<section id="s1">
+  <h2>01 · 问题画像</h2>
+  <table>
+    <thead><tr><th>症状</th><th>根因</th><th>表象</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>同一 leaf、同一模块，多个工人同时调 match</td>
+        <td>每次调用都重算 pom 展开和自校验；当时单次真实 pom 约 5 秒，更早事故里单次约 51 秒</td>
+        <td>02c 同轮工人墙钟叠在一起；事故里 13 路在途，进程冻结约 36 分钟</td>
+      </tr>
+      <tr>
+        <td>单次调用里对每个制品重复取同一份元数据</td>
+        <td>自校验循环对 140 个命中各取一次 2842 行，再对每行算目录</td>
+        <td>提示库落地后单次仍约 5–9 秒；重复发生在一次调用内部</td>
+      </tr>
+      <tr>
+        <td>4 个 leaf 并发时吞吐明显低于 1 路</td>
+        <td>跨 leaf 各算各的；同步 <code>invoke</code> 走进程默认线程池；Python GIL 让 CPU 段互相抢</td>
+        <td>真机曾观察到 1 路 workflow 能跑约 40 个接口，4 leaf 并发大约 60 个</td>
+      </tr>
+      <tr>
+        <td>想用子进程或专门槽位把等待挪走</td>
+        <td>重计算和等待者都占默认池；再开槽等于给整个进程加一套工作线程</td>
+        <td>组件扫描本身 headless；同一后端还跑方案 HITL、Feature Doc 交互。另开槽会碰到 gather 会话绑定和线程池上下文</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="callout info">
+    <div class="callout-title">对照：<code>wiki_name_resolver</code> 已经按实例缓存</div>
+    同一 leaf 同样共用一份 <code>WikiNameResolverTool</code>。解析器第一次 <code>resolve</code> 把 wiki 导航树装进实例，后续调用复用这棵树，每个仓再读自己的 L1 <code>meta.md</code>。match 起初每次完整重算，所以同 leaf 多次派发会反复解析。两者的生命周期设计相同，差在单次工作量和结果表。
+  </div>
+</section>
+
+<section id="s2">
+  <h2>02 · 对上 MyWiki 工具规律</h2>
+  <p>七条规律是一次工具调用的时间顺序：调用前 T-001 / T-002，调用中 T-003 / T-004 / T-005，调用后 T-006 / T-007。工程手段是组织、加速、透明：E-001～E-007。规律回答为什么，手段回答怎么做。这次 match 经验，是把这些规律落到「业务工具 + leaf 并发」上。</p>
+
+  <h3>调用前</h3>
+  <table>
+    <thead><tr><th>规律</th><th>这次用到的判据</th><th>match 上的落点</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>T-001 约束</td>
+        <td><code>is_read_only</code> / <code>is_concurrency_safe</code> 决定怎么调。安全旗表示共享状态副作用，编排按它分成 exclusive 或 safe_group</td>
+        <td>match 只读，继续 <code>is_concurrency_safe=True</code>，所以 02c 同轮工人可以并行进同一份工具。保险丝仍按本 session + 原始 <code>file_path</code> 拦同签名连调</td>
+      </tr>
+      <tr>
+        <td>T-002 描述</td>
+        <td>模型看 Schema 和 prompt，UI 看短摘要</td>
+        <td>本次提速不改 present 文本，也不改返回字段。缓存命中后仍交出完整结果</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>调用中</h3>
+  <table>
+    <thead><tr><th>规律</th><th>这次用到的判据</th><th>match 上的落点</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>T-003 副作用</td>
+        <td>执行会改世界；B 类状态执行完立刻可见</td>
+        <td>结果写入本 leaf 完成表，同 leaf 下一刀立刻能命中。成功和 <code>pom_parse_error</code> 可缓存；locator 失败不进表</td>
+      </tr>
+      <tr>
+        <td>T-004 状态</td>
+        <td>状态要跨工具、跨回合、跨并发管理；并行写要隔离。作用域错了，系统会撒谎或互相踩</td>
+        <td>结果表、in-flight 表、锁都挂在该 leaf 的 <code>MatchSdkDependenciesPipeline</code> 上。键是定位后的 <code>str(pom.resolve())</code>。leaf 结束，实例丢掉，缓存一起没</td>
+      </tr>
+      <tr>
+        <td>T-005 协作</td>
+        <td>同一次 loop 里的多次调用靠共享状态接上</td>
+        <td>Skill fork 和 worker 复用父 loader 上的同一工具对象，因此共享这份结果表。跨 leaf 各建 loader，各算一次，换隔离</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>调用后</h3>
+  <table>
+    <thead><tr><th>规律</th><th>这次用到的判据</th><th>match 上的落点</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>T-006 双流</td>
+        <td>模型拿业务结果，UI 拿可诊断全量；命中缓存也不能把别人手里的对象改掉</td>
+        <td>完成表存深拷贝；命中和等待者返回深拷贝。计算方拿原对象。present 与缓存前一致</td>
+      </tr>
+      <tr>
+        <td>T-007 失败</td>
+        <td>失败要可观测，等待者也要拿到明确失败</td>
+        <td>未捕获异常不写入完成表。等待者再抛同类失败，各自拷贝异常对象。<code>finally</code> 唤醒并清 in-flight</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>工程手段</h3>
+  <table>
+    <thead><tr><th>手段</th><th>这次怎么用</th></tr></thead>
+    <tbody>
+      <tr><td>E-001 流程编排</td><td>保险丝 check → locator → 查本 leaf 表 → 计算或等待 → 保险丝 record → present。顺序不改</td></tr>
+      <tr><td>E-002 / E-003 批次与并发</td><td>safe_group 让同轮多个 match 并行。并行的前提是单次调用短，并且同键计算合并</td></tr>
+      <tr><td>E-004 优化</td><td>leaf 内结果去重；一次调用内元数据、目录字典、注册表、出站记录各取一次。去重键按 leaf 实例，跨对话、跨 leaf 不共享</td></tr>
+      <tr><td>E-006 并发安全</td><td>锁只保护两张表；计算和 <code>event.wait()</code> 在锁外。不同模块 pom 可以并行算</td></tr>
+    </tbody>
+  </table>
+  <div class="callout warn">
+    <div class="callout-title"><code>is_concurrency_safe</code> 管的是能不能并行进批次</div>
+    它回答共享状态会不会互踩，执行时长另算。Read / Grep / Glob 在 CC 里同样标 concurrency-safe，同时它们是短 I/O。match 标了安全旗之后，编排会把多个调用放进同一批并行；单次若是数秒到数十秒的 CPU 活，默认线程池和 GIL 会先被占满。
+  </div>
+</section>
+
+<section id="s3">
+  <h2>03 · 生命周期：一个 leaf 一份实例</h2>
+  <p>CC 的工具定义可以挂在进程里，可变缓存挂在当前会话的 <code>ToolUseContext.readFileState</code> 上，子 Agent clone 一份。本仓组件扫描更直接：</p>
+  <div class="ascii">leaf 启动
+  create_component_scan_loader()
+    └─ loader.register(MatchSdkDependenciesTool)   ← 只新建一次
+         └─ MatchSdkDependenciesPipeline
+              └─ MatchLeafResultCache               ← 完成表 + in-flight + Lock
+
+Skill fork / 02b·02c worker
+  assemble_tool_pool 从父 registry 按名字挑对象
+  fork_with_tools 原样 register
+  → 子 loader 是新的，match 工具对象还是父的那一份
+
+另一个 leaf / 另一个 workflow
+  再走一次 create_component_scan_loader()
+  → 新工具、新 pipeline、新缓存</div>
+
+  <table>
+    <thead><tr><th>范围</th><th>是否共享 match 结果表</th><th>原因</th></tr></thead>
+    <tbody>
+      <tr><td>同一 leaf 的父 loop、Skill fork、worker</td><td>共享</td><td>复用同一份工具实例。事故现场就是 02c 多个工人打同一模块</td></tr>
+      <tr><td>同一 workflow 的其它 leaf</td><td>各自一份</td><td>每个 leaf 新建 loader。各算一次，换隔离。默认 leaf 并行 <code>COMPONENT_SCAN_MAX_NODE_CONCURRENCY</code> 为 4</td></tr>
+      <tr><td>其它 workflow 的 leaf</td><td>各自一份</td><td>不同任务、不同 loader。跨任务命中会串结果，也会把失效边界弄丢</td></tr>
+    </tbody>
+  </table>
+  <p>证明方式：用真实 <code>create_component_scan_loader</code> 建父 loader，按 SDK 派生逻辑走到 Skill fork 和工人，断言对象标识相同；再并发卡住计算入口，断言同键只算一次；两个独立 pipeline 互不命中。集成测试见 <code>back_end/component_tree/test_component_scan_match_tool_share_integration.py</code>。</p>
+  <div class="callout ok">
+    <div class="callout-title">一个 leaf 碰到的模块很少，这张表就该很小</div>
+    生命周期跟 leaf 走，条目自然少，不做 LRU，不设容量上限，不写磁盘。扫描不改业务 pom，也不改 match 所读的库，leaf 存活期间不必另做失效戳。
+  </div>
+</section>
+
+<section id="s4">
+  <h2>04 · 事故链与修法顺序</h2>
+  <p>修法按「先把单次做成短活，再让同 leaf 合并，执行槽保持原样」走。每一步都保持查找顺序、恰好一行、降级规则和 present 文本不变。</p>
+  <ol>
+    <li><strong>看清拓扑。</strong> 先确认 fork / worker 拿到的是同一工具对象。同 leaf 重复计算和跨 leaf 各算一次，是两件不同的事。</li>
+    <li><strong>单次调用内去重复取数。</strong> 提示库把 <code>pom_dir</code> 和 <code>basePath</code> 预先落表；一次 <code>apply()</code> 里元数据行、目录字典、注册表按库取一次；出站记录按命中坐标一次查回。这一步不引入跨调用状态。</li>
+    <li><strong>同 leaf 按模块 pom 记结果，同键并发合并。</strong> 第一个调用方计算，后来者在锁外等待。验收时必须卡住计算入口，等各路都进入后再放行。</li>
+    <li><strong>单次落到秒内之后，再评估子进程和专门槽位。</strong> 真实 pom 约 0.3–0.5 秒、合成 140 命中约 1.6 秒之后，子进程启动成本已经大于收益；等待者短暂占默认池，事故主因已经离开。</li>
+  </ol>
+
+  <h3>本机数字（2026-12-22）</h3>
+  <table>
+    <thead><tr><th>场景</th><th>更早事故 / 优化前</th><th>提示库 + leaf 缓存后</th><th>单次去重复取数后</th></tr></thead>
+    <tbody>
+      <tr><td>真实 pom 单次</td><td>事故单次约 51 秒</td><td>4.7–5.9 秒</td><td>0.29–0.53 秒</td></tr>
+      <tr><td>合成 140 命中</td><td>—</td><td>8.0–8.6 秒</td><td>1.6 秒</td></tr>
+      <tr><td>13 路共用一个实例、冷启动</td><td>约 36–37 分钟</td><td>约 18 秒</td><td>9.1 秒</td></tr>
+      <tr><td>13 路独立实例</td><td>—</td><td>超过 480 秒未跑完</td><td>27.1 秒</td></tr>
+    </tbody>
+  </table>
+  <p>合成 140 命中剩下的约 1.6 秒，主要在结果深拷贝、出站 <code>callers</code> JSON 解析、以及 140 次查找本身。这些可以再抠，优先级低于已经落地的作用域和单次短活。</p>
+
+  <div class="callout warn">
+    <div class="callout-title">性能轮先锁逻辑</div>
+    输出与优化前逐字段相同，相关单测一起跑。正确性测试先于墙钟数字。并发合并测试要先堵住计算入口，避免第一路已经写回、后来者只命中完成表，看起来像合并成功。
+  </div>
+</section>
+
+<section id="s5">
+  <h2>05 · 短 I/O、执行槽与 HITL</h2>
+  <h3>CC 和 AgentX 怎样把并发调用做成短等待</h3>
+  <table>
+    <thead><tr><th></th><th>Claude Code（~/cc0331）</th><th>langchain_agentx</th><th>本仓 match</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Read / Grep / Glob</td>
+        <td><code>isConcurrencySafe() === true</code>；读走异步 I/O，搜走 ripgrep 子进程</td>
+        <td>同样标 <code>is_concurrency_safe=True</code>；Grep / Glob 等 <code>rg</code> 的 Popen；多数工具仍是同步 <code>invoke</code></td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>默认异步入口</td>
+        <td>工具自己决定 I/O 模型</td>
+        <td><code>RuntimeTool.ainvoke</code> 默认 <code>run_in_executor(None, invoke)</code>，占用进程默认线程池</td>
+        <td>走这条默认路径</td>
+      </tr>
+      <tr>
+        <td>safe_group</td>
+        <td>编排只认 concurrency-safe</td>
+        <td>同步并行批会临时开 <code>ThreadPoolExecutor</code></td>
+        <td>02c 同轮多个 match 会并行进入</td>
+      </tr>
+      <tr>
+        <td>长活工具</td>
+        <td>Bash / Agent / Skill / WebFetch 可以长</td>
+        <td>同样允许长，但要单独看占用</td>
+        <td>曾经是长 CPU 活；现在真实 pom 已到秒内</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>对 match 的启发分三层，按「工具生命周期只局限在工具内部」收：</p>
+  <ul>
+    <li><strong>单次 lookup 做成一次取数。</strong> 一次调用内的重复查库、重复扫目录，收进这次调用的局部快照。这是工具自己的事。</li>
+    <li><strong>同 leaf 同键只算一次。</strong> 合并和等待留在 pipeline 实例里。等待者仍占默认池里的线程，只是在等，不再各自做 pom 展开。</li>
+    <li><strong>子进程和专门槽位是进程级手段。</strong> 多 CPU 上把重计算丢到子进程，或给等待者另开槽，都能缩短墙钟；它们改的是整个后端的执行面。</li>
+  </ul>
+
+  <h3>HITL 下执行槽保持默认池</h3>
+  <p>组件扫描 loader 不注册 AskUser，config 是 headless。同一个 FastAPI 进程还跑方案 HITL、Feature Doc 的 <code>doc-legacy-hitl</code>。这些任务的问卷走 <code>WorkflowHitlGatherInvoker</code>：按 <code>session_id</code> + <code>tool_call_id</code> 登记，<code>await handler.handle()</code> 挂在当前事件循环上，等到用户作答。</p>
+  <p>L3 权限 ask 的正规路径是 pipeline 的 <code>arun()</code>。同步 <code>run()</code> 里的 <code>_run_l3_ask_sync</code> 只在当前线程没有 running loop 时才 <code>asyncio.run</code>；循环已经在跑就直接失败。SDK 的 <code>RunContext</code> 写明：<code>ContextVar</code> 进了 <code>ThreadPoolExecutor</code> 经常丢失，所以父 loop 另用进程级栈。safe_group 批次已经会临时开线程池。</p>
+  <p>给 match 另开一套槽或执行器，工作线程会变成进程级的第三类池：</p>
+  <ul>
+    <li>这些线程同样看不见请求上下文和 loop 绑定。</li>
+    <li>HITL 卡片靠 <code>session_id</code> 进对应 stage；执行面一跳槽，问卷容易进错桶。2026-09-13 的 <code>doc-legacy-hitl</code> 事故就是横幅在、选择卡不出现，根因是 loop <code>session_id</code> 对不上 stage。</li>
+    <li>权限 ask 若从已有事件循环的工作线程走同步 <code>run()</code>，L3 无法落地。</li>
+  </ul>
+  <div class="callout danger">
+    <div class="callout-title">当前冻结</div>
+    match 继续走默认线程池。同 leaf 合并和单次取数优化已经把事故压住。子进程和专门槽位先不做。单次若再回到数十秒，先回到第 04 节的顺序：查清拓扑、砍单次重复、做 leaf 内合并，再单独评估进程级手段对 HITL 的影响。
+  </div>
+</section>
+
+<section id="s6">
+  <h2>06 · 和读状态七律的边界</h2>
+  <p>MyWiki 七律管的是 Read / Edit 那条隐藏状态：<code>last_read</code> 必须和消息历史同进同退。Skill fork 若带走父读缓存、却不带走含文件内容的消息，子会话再读同一文件会拿到 Unchange 桩，上下文却是空的，模型会循环读取。修法是 plain / skill fork 默认独立缓存，真 Fork 才显式继承。</p>
+  <p>match 的结果表走另一条不变量，两条都要守：</p>
+  <table>
+    <thead><tr><th></th><th>Read 读状态</th><th>match 计算结果</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>模型看见什么</td>
+        <td>文件内容在消息里；缓存命中时可能只回桩</td>
+        <td>每次调用都 present 完整 match 结果</td>
+      </tr>
+      <tr>
+        <td>fork 时怎么传</td>
+        <td>缓存与消息同源；默认不继承读缓存</td>
+        <td>子 loop 复用父工具对象，因此共享计算表；每次仍交出完整深拷贝</td>
+      </tr>
+      <tr>
+        <td>共享错了会怎样</td>
+        <td>工具说没变，模型却没见过内容</td>
+        <td>跨 leaf 共享会串模块结果；同 leaf 不共享会重复重算</td>
+      </tr>
+      <tr>
+        <td>默认值</td>
+        <td><code>clone</code> 默认不继承读缓存</td>
+        <td>每个 leaf 新建工具；fork 复用对象是 SDK 既有行为，结果表跟着这个对象走</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>共同的元规则来自七律复盘：对照参考实现走查生产调用面，再把每个坑固化成回归用例。补丁修症状，走查修不变量。match 这边，不变量就是「结果表的生命周期 = 当前 leaf 的工具实例」。</p>
+</section>
+
+<section id="s7">
+  <h2>07 · 原则清单</h2>
+  <ol>
+    <li><strong>工具按生命周期管。</strong> 调用前看约束和描述，调用中看副作用、状态、协作，调用后看双流和失败。业务工具同样走这七步。</li>
+    <li><strong>可变状态的作用域等于当前 leaf 的这次 Agent loop。</strong> 表、锁、进行中合并挂在该 leaf 的工具 / pipeline 实例上。禁止进程级单例，禁止跨 leaf、跨 workflow 命中。</li>
+    <li><strong>同 leaf 的 fork 和 worker 复用同一工具对象。</strong> 这是 SDK <code>assemble_tool_pool</code> + <code>fork_with_tools</code> 的既有行为。新工具若要缓存，先用对象标识证明共享，再用双实例证明隔离。</li>
+    <li><strong>一次调用内部的重复取数，收进这次调用的局部快照。</strong> 跨调用缓存另案，先把单次做成短活。</li>
+    <li><strong>同键并发必须合并。</strong> 锁只护表；计算和等待在锁外；<code>finally</code> 必唤醒。命中和等待者拿深拷贝。</li>
+    <li><strong><code>is_concurrency_safe</code> 只回答共享状态。</strong> 标了安全旗的工具，单次调用仍要按短 I/O 或短 CPU 来设计，否则 safe_group 会把默认池占满。</li>
+    <li><strong>性能轮先锁逻辑。</strong> 输出逐字段相同，present 不变，保险丝顺序不变。</li>
+    <li><strong>执行槽是进程级资源。</strong> 默认 <code>ainvoke</code> 已经走默认线程池；HITL gather 走事件循环和 <code>session_id</code>。给单个工具另开槽之前，先证明单次已经短，再评估对同进程 HITL 的影响。</li>
+    <li><strong>Read 状态和业务计算缓存分开管。</strong> 读缓存跟消息同源；match 每次返回完整结果，同 leaf 可以共享计算表。</li>
+    <li><strong>默认值是给未来复用者的护栏。</strong> 新 leaf 新建工具；新工具的缓存默认挂在该 leaf 实例上。</li>
+  </ol>
+</section>
+
+<section id="s8">
+  <h2>08 · 新工具开工检查清单</h2>
+  <ol>
+    <li>标清 <code>is_read_only</code> / <code>is_concurrency_safe</code>，并单独估计单次墙钟。安全旗和时长分成两问。</li>
+    <li>写清可变状态放在哪：调用局部、leaf 工具实例、会话 store。进程级先排除。</li>
+    <li>对照 <code>create_*_loader</code> 和 fork 路径，确认子 Agent 拿到的是新建对象还是父对象。共享就要能说出共享的是哪一份状态。</li>
+    <li>单次调用内有没有对同一份库、同一目录、同一注册表的循环取数。有则收成本次局部快照。</li>
+    <li>若做结果缓存：键在 locator 之后归一；失败进不进表写清楚；同键 in-flight 合并；深拷贝；双实例隔离测试；并发测试先卡住计算入口。</li>
+    <li>性能改动准备优化前/后同一批输入的逐字段比对。</li>
+    <li>若考虑子进程、专用线程池、额外等待槽：列出同进程还有哪些 HITL / AskUser 路径，以及 ContextVar、L3 ask、<code>session_id</code> 绑桶会不会被新池碰到。组件扫描自己 headless，挡不住同进程其它交互任务。</li>
+    <li>回归：现有 present、保险丝、grant、loader 禁 AskUser 的断言仍过。</li>
+  </ol>
+  <div class="callout danger">
+    <div class="callout-title">反模式</div>
+    给 match 做进程级结果总表；按 leaf 并行数去加线程池「先跑起来」；把 <code>is_concurrency_safe=True</code> 理解成可以随便拉长单次计算；fork 后每个子 Agent 再建一份 match 工具却以为还共享缓存；性能轮顺手改查找顺序或 present 字段。
+  </div>
+</section>
+
+  </div>
+</div>
+
+<p class="footer-note">
+  关联：MyWiki 工具规律 T-001～T-007 · 工程手段 E-001～E-007 · 读状态七律 ·
+  设计 93 第 17 章 · 设计 51 match · 设计 55 契约取证 ·
+  经验 03 Agent Loop 防御 ·
+  <code>match_sdk_dependencies</code> · <code>wiki_name_resolver</code> ·
+  <code>component_scan_agent_loader</code><br>
+  修订：v1.0 · 2026-12-22（首版：从 match 并发事故、leaf 缓存、单次短活、HITL 执行面沉淀）
+</p>
+
+</body>
+</html>

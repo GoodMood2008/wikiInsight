@@ -1,6 +1,6 @@
 """
 本地认证路由 — 进程内完成登录、登出与会话检查。
-链路位置：前端 → /api/auth/* → 本路由 → AuthService（+ CredentialStore 落盘）。
+链路位置：前端 → /api/auth/* → 本路由 → AuthService（+ CredentialDatabase 入库）。
 裁剪范围：login/logout/check/me 四端点，不含 refresh。
 """
 from __future__ import annotations
@@ -12,7 +12,8 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from back_end.app.auth.auth_service import AuthService
-from back_end.app.icenter.credential_store import CredentialStore
+from back_end.wikiinsight.credential_database import get_credential_database
+from back_end.wikiinsight.icenter_token_service import reset_token_service
 
 logger = logging.getLogger(__name__)
 
@@ -34,11 +35,12 @@ async def login(body: LoginBody, response: Response) -> Dict[str, Any]:
         logger.warning("Auth login failed userid=%s: %s", body.userid, msg)
         raise HTTPException(status_code=401, detail=msg)
 
-    # MCP 校验通过后落盘（落盘失败不阻断登录）
+    # MCP 校验通过后写入凭据库（落盘失败不阻断登录）
     try:
-        CredentialStore().save(body.userid, body.password)
+        get_credential_database().save(body.userid, body.password)
+        reset_token_service()
     except Exception:
-        logger.exception("CredentialStore.save failed userid=%s", body.userid)
+        logger.exception("CredentialDatabase.save failed userid=%s", body.userid)
 
     access_token, refresh_token = auth_svc.create_tokens(body.userid)
     max_age = auth_svc.get_cookie_max_age()
@@ -65,16 +67,8 @@ async def login(body: LoginBody, response: Response) -> Dict[str, Any]:
 
 @router.post("/logout")
 async def logout(request: Request, response: Response) -> Dict[str, Any]:
-    """退出登录：清除 Cookie，并删除本地登录凭证。"""
+    """退出登录：只清网页 Cookie，库内下载凭据保留。"""
     logger.info("Auth logout")
-    token = request.cookies.get("access_token")
-    if token:
-        try:
-            userid = auth_svc.verify_token(token)
-            CredentialStore().delete(userid)
-        except Exception:
-            # 解不出 userid / 删文件失败：仍清 cookie，不阻断 logout
-            logger.debug("CredentialStore.delete skipped on logout", exc_info=True)
 
     # 通过 Max-Age=0 清除登录 Cookie
     response.set_cookie(

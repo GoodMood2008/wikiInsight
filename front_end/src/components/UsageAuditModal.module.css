@@ -1,0 +1,27 @@
+/* 用量审计弹窗：遮罩 + 容器；边框与底色由 SDK 面板自带 */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 72rem;
+  height: min(52rem, calc(100vh - 2.5rem));
+}
+
+@media (max-width: 720px) {
+  .overlay {
+    padding: 0.5rem;
+  }
+
+  .dialog {
+    height: calc(100vh - 1rem);
+  }
+}

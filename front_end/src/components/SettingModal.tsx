@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
 import { FaUser } from 'react-icons/fa';
 import { useLanguage } from '@/contexts/LanguageContext';
-import type { AdminMeResponse, AdminListResponse } from '@/types';
+import type { AdminMeResponse } from '@/types';
 import { ModelConfigSection } from './ModelConfigSection';
-import { AdminConfigModal } from './AdminConfigModal';
 
 export interface SettingModalProps {
   isOpen: boolean;
@@ -30,7 +29,6 @@ export function SettingModal({ isOpen, onClose, onLogin }: SettingModalProps) {
 
   // 管理员相关状态
   const [isAdmin, setIsAdmin] = useState(false);
-  const [showAdminModal, setShowAdminModal] = useState(false);
 
   const checkAuthStatus = async () => {
     setIsValidating(true);
@@ -109,7 +107,6 @@ export function SettingModal({ isOpen, onClose, onLogin }: SettingModalProps) {
     setLoginResult(null);
     setLoginError(null);
     setIsAdmin(false);
-    setShowAdminModal(false);
   };
 
   useEffect(() => {
@@ -200,15 +197,6 @@ export function SettingModal({ isOpen, onClose, onLogin }: SettingModalProps) {
                     </div>
                   </div>
                   <div className="flex items-center space-x-3">
-                    {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAdminModal(true)}
-                        className="px-4 py-2 text-sm font-medium text-indigo-600 border border-indigo-200 hover:bg-indigo-50 hover:border-indigo-300 rounded-lg transition-all duration-200"
-                      >
-                        管理员配置
-                      </button>
-                    )}
                     <button
                       type="button"
                       onClick={handleLogout}
@@ -286,15 +274,13 @@ export function SettingModal({ isOpen, onClose, onLogin }: SettingModalProps) {
               )}
             </div>
 
-            {isLoggedIn && currentUserId && (
+            {isLoggedIn && currentUserId && isAdmin && (
               <ModelConfigSection isLoggedIn={isLoggedIn} currentUserId={currentUserId} />
             )}
           </div>
         </div>
       </div>
 
-      {/* 管理员配置：独立弹窗 */}
-      <AdminConfigModal isOpen={showAdminModal && isAdmin} onClose={() => setShowAdminModal(false)} />
     </div>
   );
 }

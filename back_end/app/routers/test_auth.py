@@ -12,8 +12,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from back_end.app.auth.jwt_manager import JWTManager
-from back_end.app.icenter.credential_store import CredentialStore
 from back_end.app.routers.auth import router as auth_router
+from back_end.wikiinsight.credential_database import (
+    CredentialDatabase,
+    reset_credential_database,
+)
 
 
 def _make_access_token(userid: str = "testuser") -> str:
@@ -38,10 +41,10 @@ class TestAuthLogin(unittest.TestCase):
             new_callable=AsyncMock,
             return_value=(True, "token-xxx"),
         ), patch(
-            "back_end.app.routers.auth.CredentialStore"
-        ) as mock_store_cls:
-            mock_store = MagicMock()
-            mock_store_cls.return_value = mock_store
+            "back_end.app.routers.auth.get_credential_database"
+        ) as mock_db_fn:
+            mock_db = MagicMock()
+            mock_db_fn.return_value = mock_db
             resp = client.post(
                 "/api/auth/login",
                 json={"userid": "testuser", "password": "pass123"},
@@ -49,7 +52,7 @@ class TestAuthLogin(unittest.TestCase):
             self.assertEqual(resp.status_code, 200)
             self.assertEqual(resp.json()["userid"], "testuser")
             self.assertIn("access_token", resp.cookies)
-            mock_store.save.assert_called_once_with("testuser", "pass123")
+            mock_db.save.assert_called_once_with("testuser", "pass123")
 
     def test_login_failure(self):
         """异常用例：凭证错误返回 401"""
@@ -59,14 +62,14 @@ class TestAuthLogin(unittest.TestCase):
             new_callable=AsyncMock,
             return_value=(False, "Invalid credentials"),
         ), patch(
-            "back_end.app.routers.auth.CredentialStore"
-        ) as mock_store_cls:
+            "back_end.app.routers.auth.get_credential_database"
+        ) as mock_db_fn:
             resp = client.post(
                 "/api/auth/login",
                 json={"userid": "testuser", "password": "wrong"},
             )
             self.assertEqual(resp.status_code, 401)
-            mock_store_cls.return_value.save.assert_not_called()
+            mock_db_fn.return_value.save.assert_not_called()
 
     def test_login_empty_body(self):
         """边界用例：空请求体返回 422"""
@@ -74,8 +77,8 @@ class TestAuthLogin(unittest.TestCase):
         resp = client.post("/api/auth/login", json={})
         self.assertEqual(resp.status_code, 422)
 
-    def test_login_saves_encrypted_cred_to_tmp_root(self):
-        """登录成功后密码加密落盘到 CredentialStore root（非 .wiki_insight）。"""
+    def test_login_saves_encrypted_cred_to_database(self):
+        """登录成功后密码加密写入 CredentialDatabase。"""
         client = _create_test_app()
         with patch(
             "back_end.app.routers.auth.auth_svc.login",
@@ -83,16 +86,17 @@ class TestAuthLogin(unittest.TestCase):
             return_value=(True, "token-xxx"),
         ):
             with tempfile.TemporaryDirectory() as td:
-                with patch.dict("os.environ", {"WIKI_INSIGHT_CRED_ROOT": td}):
+                db_path = str(Path(td) / "credentials.db")
+                with patch.dict("os.environ", {"WIKI_INSIGHT_CRED_DB_PATH": db_path}):
+                    reset_credential_database()
                     resp = client.post(
                         "/api/auth/login",
                         json={"userid": "creduser", "password": "secret-xyz"},
                     )
                     self.assertEqual(resp.status_code, 200)
-                    store = CredentialStore()
-                    self.assertEqual(store.root, Path(td))
-                    self.assertNotIn(".wiki_insight", str(store.root))
-                    self.assertEqual(store.load_password("creduser"), "secret-xyz")
+                    db = CredentialDatabase(db_path)
+                    self.assertEqual(db.load_password("creduser"), "secret-xyz")
+                    reset_credential_database()
 
 
 class TestAuthLogout(unittest.TestCase):
@@ -104,21 +108,25 @@ class TestAuthLogout(unittest.TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertTrue(resp.json()["success"])
 
-    def test_logout_deletes_credential(self):
-        """有有效 cookie 时 logout 删除 CredentialStore 中的密码。"""
+    def test_logout_keeps_download_credentials(self):
+        """退出登录只清 Cookie，库内下载凭据保留。"""
         client = _create_test_app()
         token = _make_access_token("outuser")
-        with patch(
-            "back_end.app.routers.auth.CredentialStore"
-        ) as mock_store_cls:
-            mock_store = MagicMock()
-            mock_store_cls.return_value = mock_store
-            resp = client.post(
-                "/api/auth/logout",
-                cookies={"access_token": token},
-            )
-            self.assertEqual(resp.status_code, 200)
-            mock_store.delete.assert_called_once_with("outuser")
+        with tempfile.TemporaryDirectory() as td:
+            db_path = str(Path(td) / "credentials.db")
+            with patch.dict("os.environ", {"WIKI_INSIGHT_CRED_DB_PATH": db_path}):
+                reset_credential_database()
+                CredentialDatabase(db_path).save("outuser", "keep-me")
+                resp = client.post(
+                    "/api/auth/logout",
+                    cookies={"access_token": token},
+                )
+                self.assertEqual(resp.status_code, 200)
+                self.assertEqual(
+                    CredentialDatabase(db_path).load_password("outuser"),
+                    "keep-me",
+                )
+                reset_credential_database()
 
 
 class TestAuthCheck(unittest.TestCase):

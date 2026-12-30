@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from back_end.app.auth.jwt_manager import JWTManager
 
 
-def _make_access_token(userid: str = "u1") -> str:
+def _make_access_token(userid: str = "10041713") -> str:
     """生成有效的 access_token 用于测试。"""
     return JWTManager().create_token(userid, "access")
 
@@ -34,7 +34,7 @@ class TestLlmConfigRouter(unittest.TestCase):
         from back_end.app.main import app
 
         self.client = TestClient(app, raise_server_exceptions=False)
-        self.token = _make_access_token("u1")
+        self.token = _make_access_token("10041713")
 
     def _auth_cookies(self) -> dict:
         return {"access_token": self.token}
@@ -42,7 +42,7 @@ class TestLlmConfigRouter(unittest.TestCase):
     def _mock_auth(self):
         return patch(
             "back_end.app.auth_user._auth_svc.verify_token",
-            return_value="u1",
+            return_value="10041713",
         )
 
     def _tear_down_llm_env(self) -> None:
@@ -59,7 +59,7 @@ class TestLlmConfigRouter(unittest.TestCase):
             response = self.client.get("/api/llm-config/user-models", cookies=self._auth_cookies())
             self.assertEqual(response.status_code, 200)
             data = response.json()
-            self.assertEqual(data["user_id"], "u1")
+            self.assertEqual(data["user_id"], "10041713")
             self.assertEqual(data["default_model_name_alpha"], "")
             self.assertEqual(data["model_config_list"], [])
             self.assertEqual(data.get("need_create"), True)
@@ -68,6 +68,67 @@ class TestLlmConfigRouter(unittest.TestCase):
         """异常用例：未授权访问"""
         response = self.client.get("/api/llm-config/user-models")
         self.assertEqual(response.status_code, 401)
+
+    def test_user_models_non_admin_403(self):
+        with patch(
+            "back_end.app.auth_user._auth_svc.verify_token",
+            return_value="u1",
+        ):
+            response = self.client.get(
+                "/api/llm-config/user-models",
+                cookies={"access_token": _make_access_token("u1")},
+            )
+        self.assertEqual(response.status_code, 403)
+
+    def test_llm_config_writes_non_admin_403(self):
+        cookies = {"access_token": _make_access_token("u1")}
+        with patch(
+            "back_end.app.auth_user._auth_svc.verify_token",
+            return_value="u1",
+        ):
+            created = self.client.post(
+                "/api/llm-config/model-config",
+                json={
+                    "model_name_alpha": "m1",
+                    "model_name": "Model 1",
+                    "base_url": "https://api.example.com",
+                    "open_api_key": "sk-test",
+                    "scope": "private",
+                },
+                cookies=cookies,
+            )
+            updated = self.client.put(
+                "/api/llm-config/model-config",
+                json={
+                    "model_name_alpha": "m1",
+                    "model_name": "Model 1",
+                    "base_url": "https://api.example.com",
+                    "open_api_key": "sk-test",
+                    "scope": "private",
+                },
+                cookies=cookies,
+            )
+            deleted = self.client.request(
+                "DELETE",
+                "/api/llm-config/model-config",
+                json={"model_name_alpha": "m1"},
+                cookies=cookies,
+            )
+            defaulted = self.client.post(
+                "/api/llm-config/default-model",
+                json={"model_name_alpha": "m1"},
+                cookies=cookies,
+            )
+            tested = self.client.post(
+                "/api/llm-config/test-model",
+                json={"model_name_alpha": "m1", "timeout": 1},
+                cookies=cookies,
+            )
+        self.assertEqual(created.status_code, 403)
+        self.assertEqual(updated.status_code, 403)
+        self.assertEqual(deleted.status_code, 403)
+        self.assertEqual(defaulted.status_code, 403)
+        self.assertEqual(tested.status_code, 403)
 
     def test_set_default_model_success(self):
         """正常用例：设置默认模型"""

@@ -6,6 +6,7 @@ back_end FastAPI 入口：最简 API，供前端调用。
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 import os
 import time
@@ -21,7 +22,11 @@ from back_end.app.routers import (
     llm_config,
     home,
     admin,
+    tasks,
 )
+from back_end.wikiinsight.task_scheduler import get_task_scheduler
+from back_end.wikiinsight.task_store import TaskStore
+from back_end.wikiinsight.usage_audit_host import UsageAuditHost
 from back_end.tools.logging_config import setup_logging
 
 setup_logging()
@@ -38,10 +43,22 @@ from back_end.model.endpoint_thinking_config import get_endpoint_thinking_config
 
 get_endpoint_thinking_config(reload=True)
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    TaskStore().align_owners_to_admin()
+    scheduler = get_task_scheduler()
+    await scheduler.start()
+    try:
+        yield
+    finally:
+        await scheduler.stop()
+
+
 app = FastAPI(
     title="WikiInsight API",
     description="WikiInsight MVP API",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -58,6 +75,8 @@ app.include_router(home.router, prefix="/wikiinsight/home", tags=["home"])
 app.include_router(auth.router)
 app.include_router(llm_config.router)
 app.include_router(admin.router)
+app.include_router(tasks.router)
+UsageAuditHost().install(app)
 
 
 @app.middleware("http")

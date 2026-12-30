@@ -1,4 +1,4 @@
-"""管理员路由：角色查询与管理员名单。骨架阶段不含扫描平台开关。"""
+"""管理员路由：角色查询与名单记录。is_admin 只认 10041713，名单增减不改变管理员身份。"""
 from __future__ import annotations
 
 from typing import Any, Dict

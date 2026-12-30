@@ -1,26 +1,23 @@
-"""GET /wikiinsight/home/cards 响应模型。骨架阶段只返回固定入口卡。"""
+"""GET /wikiinsight/home/cards 响应模型。按登录态返回手册、配置、任务与加号。"""
 from __future__ import annotations
 
-from typing import List, Literal
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel
 
 
-class HomeCardFixed(BaseModel):
-    kind: Literal["manual"] = "manual"
-    id: str = "manual"
-    title: str = "帮助手册"
-    href: str = "/manual"
-
-
-HomeCardItem = HomeCardFixed
+class HomeCardItem(BaseModel):
+    kind: Literal["manual", "config", "task", "add"]
+    id: str
+    title: str
+    href: Optional[str] = None
+    action: Optional[str] = None
+    status: Optional[str] = None
+    schedule_enabled: Optional[bool] = None
+    last_run_started_at: Optional[str] = None
+    latest_report_path: Optional[str] = None
 
 
 class HomeCardsResponse(BaseModel):
     items: List[HomeCardItem]
     total: int
-
-
-def build_home_card_items() -> List[HomeCardItem]:
-    """骨架阶段固定返回帮助手册。配置管理、任务卡、加号在业务阶段接入。"""
-    return [HomeCardFixed()]
