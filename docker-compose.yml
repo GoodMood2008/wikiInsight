@@ -1,0 +1,40 @@
+# WikiInsight 服务编排
+# 由 start_docker_composer.sh 启动
+
+services:
+  wikiinsight:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        ARTIFACTORY_API_KEY: ${ARTIFACTORY_API_KEY:-}
+    image: wikiinsight:V1.0
+    container_name: wikiinsight
+    ports:
+      - "9300:9300"
+      - "3005:3005"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - BACKEND_PORT=9300
+      - FRONTEND_PORT=3005
+    volumes:
+      # 持久化数据
+      - ${HOME}/.wiki_insight:/app/.wiki_insight
+      - ${HOME}/.langchain_agentx/data:/app/.langchain_agentx/data
+      - ${HOME}/.langchain_agentx/provider:/app/.langchain_agentx/provider
+      - ${HOME}/.langchain_agentx/projects:/root/.langchain_agentx/projects
+      - ${HOME}/.wiki_insight/workspace:/app/workspace
+    mem_limit: 8g
+    mem_reservation: 1g
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:9300/wikiinsight/health')\" || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s

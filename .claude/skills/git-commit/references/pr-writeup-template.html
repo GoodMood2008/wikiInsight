@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PR Writeup 模板</title>
+<style>
+/* ═══════════════════════════════════════════════════════
+   全局重置
+   ═══════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* 主色 */
+  --c-primary:       #1a1a2e;
+  --c-primary-light: #16213e;
+  --c-accent:        #0f3460;
+  --c-accent-soft:   #e8edf5;
+  --c-highlight:     #3a6ea5;
+  --c-highlight-bg:  #f0f5fc;
+
+  /* 语义色 */
+  --c-success:       #2d7d46;  --c-success-bg:  #eaf5ee;
+  --c-warning:       #b8860b;  --c-warning-bg:  #fdf8ec;
+  --c-danger:        #c0392b;  --c-danger-bg:   #fdf0ee;
+  --c-info:          #2980b9;  --c-info-bg:     #eaf2f8;
+
+  /* 灰度 */
+  --c-gray-100: #f7f8fa;
+  --c-gray-200: #ebedf0;
+  --c-gray-300: #d1d5db;
+  --c-gray-400: #9ca3af;
+  --c-gray-500: #6b7280;
+  --c-gray-600: #4b5563;
+  --c-gray-700: #374151;
+  --c-gray-800: #1f2937;
+  --c-gray-900: #111827;
+
+  /* 布局 */
+  --sidebar-w:  220px;
+  --max-width:  920px;
+  --radius:     6px;
+  --radius-lg:  10px;
+  --shadow-sm:  0 1px 3px rgba(0,0,0,.06);
+  --shadow-md:  0 4px 14px rgba(0,0,0,.08);
+}
+
+html { font-size: 14.5px; scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+
+body {
+  font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.7;
+  color: var(--c-gray-700);
+  background: var(--c-gray-100);
+}
+
+/* ═══════════════════════════════════════════════════════
+   左侧导航栏
+   ═══════════════════════════════════════════════════════ */
+.sidebar {
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--c-primary);
+  color: #fff;
+  padding: 28px 0;
+  overflow-y: auto;
+  z-index: 100;
+}
+.sidebar-brand {
+  padding: 0 24px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+  margin-bottom: 16px;
+}
+.sidebar-brand h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+.sidebar-brand .pr-num {
+  font-size: .82rem;
+  color: rgba(255,255,255,.55);
+  margin-top: 4px;
+}
+.sidebar-nav { padding: 0 12px; }
+.sidebar-link {
+  display: block;
+  padding: 8px 12px;
+  color: rgba(255,255,255,.7);
+  text-decoration: none;
+  font-size: .88rem;
+  border-radius: var(--radius);
+  margin-bottom: 2px;
+  transition: background .15s, color .15s;
+}
+.sidebar-link:hover { background: rgba(255,255,255,.1); color: #fff; }
+.sidebar-link.active { background: rgba(255,255,255,.15); color: #fff; font-weight: 600; }
+.sidebar-link .num {
+  display: inline-block;
+  width: 20px;
+  color: var(--c-highlight);
+  font-weight: 600;
+  font-size: .8rem;
+  opacity: .8;
+}
+
+/* ═══════════════════════════════════════════════════════
+   主内容区
+   ═══════════════════════════════════════════════════════ */
+.main-content {
+  margin-left: var(--sidebar-w);
+  max-width: var(--max-width);
+  padding: 32px 36px 80px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   PR Header
+   ═══════════════════════════════════════════════════════ */
+.pr-header {
+  background: linear-gradient(135deg, var(--c-primary) 0%, var(--c-accent) 60%, var(--c-highlight) 100%);
+  color: #fff;
+  border-radius: var(--radius-lg);
+  padding: 28px 32px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.pr-header::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h60v60H0z' fill='none'/%3E%3Cpath d='M30 0v60M0 30h60' stroke='rgba(255,255,255,.04)' stroke-width='1'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.pr-header h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  position: relative;
+}
+.pr-header .pr-meta {
+  font-size: .85rem;
+  opacity: .8;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.pr-header .pr-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.pr-header .pr-tag {
+  display: inline-block;
+  background: rgba(255,255,255,.15);
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: .78rem;
+  font-weight: 600;
+}
+
+/* ═══════════════════════════════════════════════════════
+   章节卡片
+   ═══════════════════════════════════════════════════════ */
+section {
+  background: #fff;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 28px 32px;
+  margin-bottom: 24px;
+  border: 1px solid var(--c-gray-200);
+}
+section h2 {
+  font-size: 1.25rem; font-weight: 700; color: var(--c-primary);
+  margin-bottom: 16px; padding-bottom: 10px; border-bottom: 2px solid var(--c-accent-soft);
+  display: flex; align-items: center; gap: 8px;
+}
+section h2 .icon {
+  width: 26px; height: 26px; background: var(--c-accent-soft);
+  border-radius: var(--radius); display: inline-flex;
+  align-items: center; justify-content: center; font-size: .8rem; flex-shrink: 0;
+}
+section h3 { font-size: 1.05rem; font-weight: 600; color: var(--c-primary-light); margin: 20px 0 10px; padding-left: 10px; border-left: 3px solid var(--c-highlight); }
+section h4 { font-size: .95rem; font-weight: 600; color: var(--c-gray-800); margin: 16px 0 6px; }
+p { margin-bottom: 12px; }
+ul, ol { margin: 6px 0 14px 22px; }
+li { margin-bottom: 5px; }
+
+/* ═══════════════════════════════════════════════════════
+   代码块
+   ═══════════════════════════════════════════════════════ */
+.code-block {
+  background: var(--c-gray-900);
+  color: #e0e0e0;
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin: 12px 0;
+  overflow-x: auto;
+  font-family: "JetBrains Mono", "Fira Code", "Source Code Pro", Consolas, monospace;
+  font-size: .82rem;
+  line-height: 1.6;
+}
+.code-block .comment { color: #6a9955; }
+.code-block .keyword { color: #569cd6; }
+.code-block .string  { color: #ce9178; }
+.code-block .func    { color: #dcdcaa; }
+.code-block .const   { color: #4fc1ff; }
+.code-block .type    { color: #4ec9b0; }
+.code-block .hl-line { background: rgba(255,255,255,.06); display: inline-block; width: 100%; margin: 0 -20px; padding: 0 20px; }
+code {
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: .87em;
+}
+
+/* ═══════════════════════════════════════════════════════
+   Diff Badge（文件变更标签）
+   ═══════════════════════════════════════════════════════ */
+.diff-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: .75rem;
+  font-weight: 600;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.diff-badge.new { background: var(--c-success-bg); color: var(--c-success); }
+.diff-badge.mod { background: var(--c-info-bg); color: var(--c-info); }
+.diff-badge.del { background: var(--c-danger-bg); color: var(--c-danger); }
+.diff-badge .lines { opacity: .7; margin-left: 4px; }
+
+/* ═══════════════════════════════════════════════════════
+   File-by-file 卡片
+   ═══════════════════════════════════════════════════════ */
+.file-card {
+  background: var(--c-gray-100);
+  border: 1px solid var(--c-gray-200);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+.file-card .file-path {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: .88rem;
+  font-weight: 600;
+  color: var(--c-primary);
+  margin-bottom: 8px;
+}
+.file-card .file-desc {
+  font-size: .9rem;
+  color: var(--c-gray-600);
+  margin-bottom: 10px;
+  line-height: 1.6;
+}
+.file-card .file-desc strong { color: var(--c-gray-800); }
+
+/* ═══════════════════════════════════════════════════════
+   Focus 卡片
+   ═══════════════════════════════════════════════════════ */
+.focus-card {
+  display: flex;
+  gap: 16px;
+  background: var(--c-highlight-bg);
+  border: 1px solid #c3daef;
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin-bottom: 12px;
+}
+.focus-num {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--c-highlight);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: .85rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.focus-body .focus-title {
+  font-weight: 600;
+  color: var(--c-primary);
+  margin-bottom: 4px;
+  font-size: .95rem;
+}
+.focus-body .focus-loc {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: .8rem;
+  color: var(--c-highlight);
+  margin-bottom: 6px;
+}
+.focus-body .focus-desc {
+  font-size: .88rem;
+  color: var(--c-gray-600);
+  line-height: 1.6;
+}
+
+/* ═══════════════════════════════════════════════════════
+   Before / After 对比面板
+   ═══════════════════════════════════════════════════════ */
+.compare-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+.compare-panel {
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  border: 1px solid var(--c-gray-200);
+}
+.compare-panel.before { background: var(--c-danger-bg); border-color: #f5c6cb; }
+.compare-panel.after  { background: var(--c-success-bg); border-color: #b2dfdb; }
+.compare-panel .panel-label {
+  font-weight: 700;
+  font-size: .82rem;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.compare-panel.before .panel-label { color: var(--c-danger); }
+.compare-panel.after  .panel-label { color: var(--c-success); }
+.compare-panel ul { margin-left: 18px; }
+.compare-panel li { font-size: .88rem; margin-bottom: 4px; }
+.compare-panel .metric {
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-weight: 700;
+  font-size: .95rem;
+}
+
+/* ═══════════════════════════════════════════════════════
+   Rollout 时间线
+   ═══════════════════════════════════════════════════════ */
+.step-timeline {
+  position: relative;
+  margin: 16px 0;
+  padding-left: 24px;
+}
+.step-timeline::before {
+  content: "";
+  position: absolute;
+  left: 11px; top: 8px; bottom: 8px;
+  width: 2px;
+  background: var(--c-gray-300);
+}
+.step-node {
+  position: relative;
+  padding: 10px 0 10px 24px;
+  margin-bottom: 4px;
+}
+.step-node::before {
+  content: "";
+  position: absolute;
+  left: -17px; top: 16px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--c-highlight);
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 2px var(--c-highlight);
+}
+.step-node .step-day {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--c-highlight);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+.step-node .step-pct {
+  display: inline-block;
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: .72rem;
+  font-weight: 700;
+  margin-left: 8px;
+}
+.step-node .step-title {
+  font-weight: 600;
+  color: var(--c-primary);
+  font-size: .92rem;
+  margin-top: 2px;
+}
+.step-node .step-desc {
+  font-size: .85rem;
+  color: var(--c-gray-500);
+  margin-top: 2px;
+}
+
+/* ═══════════════════════════════════════════════════════
+   提示框
+   ═══════════════════════════════════════════════════════ */
+.callout {
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin: 12px 0;
+  font-size: .9rem;
+  line-height: 1.6;
+  border-left: 4px solid;
+}
+.callout.info    { background: var(--c-info-bg);    border-color: var(--c-info);    color: #1a5276; }
+.callout.success { background: var(--c-success-bg); border-color: var(--c-success); color: #1e5631; }
+.callout.warning { background: var(--c-warning-bg); border-color: var(--c-warning); color: #7a5c00; }
+.callout.danger  { background: var(--c-danger-bg);  border-color: var(--c-danger);  color: #922b21; }
+.callout .callout-title { font-weight: 700; margin-bottom: 4px; font-size: .88rem; }
+
+/* ═══════════════════════════════════════════════════════
+   表格
+   ═══════════════════════════════════════════════════════ */
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+th { background: var(--c-primary); color: #fff; font-weight: 600; text-align: left; padding: 8px 12px; white-space: nowrap; }
+td { padding: 8px 12px; border-bottom: 1px solid var(--c-gray-200); color: var(--c-gray-700); }
+tr:nth-child(even) td { background: var(--c-gray-100); }
+tr:hover td { background: var(--c-highlight-bg); }
+
+/* ═══════════════════════════════════════════════════════
+   页脚
+   ═══════════════════════════════════════════════════════ */
+.footer {
+  text-align: center;
+  padding: 24px 20px;
+  font-size: .78rem;
+  color: var(--c-gray-400);
+  border-top: 1px solid var(--c-gray-200);
+  margin-top: 16px;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     左侧导航栏
+     ═══════════════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <h2>PR Writeup</h2>
+    <div class="pr-num">#[PR 编号] — [简短标题]</div>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="#s0" class="sidebar-link"><span class="num">00</span> PR 元信息</a>
+    <a href="#s1" class="sidebar-link"><span class="num">01</span> TL;DR</a>
+    <a href="#s2" class="sidebar-link"><span class="num">02</span> Why</a>
+    <a href="#s3" class="sidebar-link"><span class="num">03</span> Before / After</a>
+    <a href="#s4" class="sidebar-link"><span class="num">04</span> File-by-file</a>
+    <a href="#s5" class="sidebar-link"><span class="num">05</span> Where to focus</a>
+    <a href="#s6" class="sidebar-link"><span class="num">06</span> Test plan</a>
+    <a href="#s7" class="sidebar-link"><span class="num">07</span> Rollout</a>
+  </nav>
+</aside>
+
+<!-- ═══════════════════════════════════════════════════════
+     主内容区
+     ═══════════════════════════════════════════════════════ -->
+<div class="main-content">
+
+<!-- ── §0 PR 元信息 ── -->
+<div id="s0" class="pr-header">
+  <h1>[PR 标题]</h1>
+  <div class="pr-meta">
+    <span><span class="pr-tag">[N] files</span> +[新增行] / −[删除行]</span>
+    <span>branch: <strong>[feature-branch]</strong> → <strong>[main]</strong></span>
+    <span>author: <strong>[@作者]</strong></span>
+  </div>
+</div>
+
+<!-- ── §1 TL;DR ── -->
+<section id="s1">
+  <h2><span class="icon">01</span> TL;DR</h2>
+  <p>一段话概括：做了什么、为什么做、效果如何。Reviewer 只读这一段就能理解 PR 的核心目的。</p>
+</section>
+
+<!-- ── §2 Why ── -->
+<section id="s2">
+  <h2><span class="icon">02</span> Why</h2>
+  <p>动机和背景。回答"为什么不改不行"：</p>
+  <ul>
+    <li>问题 A：描述</li>
+    <li>问题 B：描述</li>
+    <li>不做的后果：描述</li>
+  </ul>
+</section>
+
+<!-- ── §3 Before / After ── -->
+<section id="s3">
+  <h2><span class="icon">03</span> Before / After</h2>
+  <div class="compare-row">
+    <div class="compare-panel before">
+      <div class="panel-label">Before</div>
+      <ul>
+        <li>旧行为描述 A</li>
+        <li>旧行为描述 B</li>
+        <li>p99 = <span class="metric">X ms</span></li>
+      </ul>
+    </div>
+    <div class="compare-panel after">
+      <div class="panel-label">After</div>
+      <ul>
+        <li>新行为描述 A</li>
+        <li>新行为描述 B</li>
+        <li>p99 = <span class="metric">Y ms</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ── §4 File-by-file ── -->
+<section id="s4">
+  <h2><span class="icon">04</span> File-by-file</h2>
+  <p style="font-size:.88rem;color:var(--c-gray-500);margin-bottom:16px;">按阅读顺序排列，不按字母序。从核心新增模块开始。</p>
+
+  <!-- 文件卡片模板 -->
+  <div class="file-card">
+    <div class="file-path">
+      <span class="diff-badge new">new<span class="lines">+126</span></span>
+      packages/notify/src/worker.ts
+    </div>
+    <div class="file-desc">
+      <strong>这个 PR 的核心。</strong> 一段说明为什么这个文件存在、做了什么、关键设计决策。
+    </div>
+    <div class="code-block"><span class="comment">// 关键代码片段</span>
+<span class="keyword">const</span> <span class="const">result</span> = <span class="keyword">await</span> <span class="func">doWork</span>(input);
+<span class="keyword">if</span> (!result.ok) {
+  <span class="keyword">throw new</span> <span class="type">RetryableError</span>(result.error);
+}</div>
+  </div>
+
+  <div class="file-card">
+    <div class="file-path">
+      <span class="diff-badge mod">mod<span class="lines">+14 −62</span></span>
+      packages/api/src/routers/comments.ts
+    </div>
+    <div class="file-desc">
+      调用方变更说明。之前直接调用 X，现在改为入队 Y。try/catch 逻辑被移除。
+    </div>
+  </div>
+
+  <div class="file-card">
+    <div class="file-path">
+      <span class="diff-badge new">new<span class="lines">+22</span></span>
+      packages/db/migrations/0051_dead_letter.sql
+    </div>
+    <div class="file-desc">
+      新增表说明。设计意图、字段含义、为什么不做自动清理。
+    </div>
+  </div>
+
+  <div class="file-card">
+    <div class="file-path">
+      <span class="diff-badge mod">mod<span class="lines">+88 −74</span></span>
+      packages/notify/src/adapters/{email,slack,inapp}.ts
+    </div>
+    <div class="file-desc">
+      Adapter 重构说明。统一接口、错误类型区分、移除内部重试循环。
+    </div>
+  </div>
+</section>
+
+<!-- ── §5 Where to focus ── -->
+<section id="s5">
+  <h2><span class="icon">05</span> Where to focus your review</h2>
+
+  <div class="focus-card">
+    <div class="focus-num">1</div>
+    <div class="focus-body">
+      <div class="focus-title">重试 / 死信边界</div>
+      <div class="focus-loc">worker.ts:31–44</div>
+      <div class="focus-desc">如果这段逻辑写错，会导致要么无限重试要么消息丢失——正是这个 PR 要修复的两个故障模式。</div>
+    </div>
+  </div>
+
+  <div class="focus-card">
+    <div class="focus-num">2</div>
+    <div class="focus-body">
+      <div class="focus-title">幂等 key 设计</div>
+      <div class="focus-loc">comments.ts:28</div>
+      <div class="focus-desc">确认 key 格式不会跨任务冲突，API 重试时能正确去重。</div>
+    </div>
+  </div>
+
+  <div class="focus-card">
+    <div class="focus-num">3</div>
+    <div class="focus-body">
+      <div class="focus-title">刻意不做的改动</div>
+      <div class="focus-loc">—</div>
+      <div class="focus-desc">不做 X、Y、Z——这些可以在本 PR 合并后独立叠加，捆在一起会导致难以 review。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── §6 Test plan ── -->
+<section id="s6">
+  <h2><span class="icon">06</span> Test plan</h2>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>层级</th><th>内容</th><th>覆盖范围</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Unit</strong></td>
+          <td>重试 → 死信路径、channel 静音、幂等去重</td>
+          <td>[模块路径] — [N] cases</td>
+        </tr>
+        <tr>
+          <td><strong>Integration</strong></td>
+          <td>[操作] → 断言 [预期结果]</td>
+          <td>真实数据库 / 真实队列</td>
+        </tr>
+        <tr>
+          <td><strong>Staging load</strong></td>
+          <td>[QPS] × [时长]，p99 = [X ms]</td>
+          <td>对比改动前指标</td>
+        </tr>
+        <tr>
+          <td><strong>Manual</strong></td>
+          <td>[手动验证场景]</td>
+          <td>灰度期间验证</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ── §7 Rollout ── -->
+<section id="s7">
+  <h2><span class="icon">07</span> Rollout</h2>
+  <p>发布策略：Feature flag / 灰度 / 回滚方案。</p>
+
+  <div class="step-timeline">
+    <div class="step-node">
+      <div class="step-day">Day 0 <span class="step-pct">internal</span></div>
+      <div class="step-title">内部团队验证</div>
+      <div class="step-desc">监控死信表 + Worker 错误率。</div>
+    </div>
+    <div class="step-node">
+      <div class="step-day">Day 2 <span class="step-pct">10%</span></div>
+      <div class="step-title">小流量灰度</div>
+      <div class="step-desc">随机采样。死信率 > 0.5% 时告警。</div>
+    </div>
+    <div class="step-node">
+      <div class="step-day">Day 4 <span class="step-pct">100%</span></div>
+      <div class="step-title">全量发布</div>
+      <div class="step-desc">删除旧代码路径（独立 PR）。</div>
+    </div>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-title">回滚策略</div>
+    旧路径在代码中保留一个发布周期。如需回滚，关闭 feature flag 即可切回。
+  </div>
+</section>
+
+<!-- 页脚 -->
+<div class="footer">PR #[编号] · [项目名] · [日期]</div>
+
+</div><!-- /main-content -->
+
+</body>
+</html>

@@ -1,0 +1,61 @@
+{
+  "common": {
+    "appName": "WikiInsight",
+    "tagline": "Login, model config, and user manual",
+    "loading": "Loading...",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "close": "Close",
+    "error": "Error"
+  },
+  "nav": {
+    "home": "Home"
+  },
+  "home": {
+    "title": "Home",
+    "welcome": "Welcome",
+    "welcomeTagline": "MVP skeleton is ready; later features follow the doc chain",
+    "description": "The skeleton is ready. Task cards will be added next.",
+    "quickStart": "Quick Start",
+    "enterRepoUrl": "Read the manual, then log in and configure a model in Settings"
+  },
+  "login": {
+    "login": "Login",
+    "logout": "Logout",
+    "username": "Username",
+    "password": "Password",
+    "setting": "Settings",
+    "checking": "Checking login status…",
+    "success": "Login successful",
+    "failure": "Login failed",
+    "pleaseLogin": "Please login first"
+  },
+  "setting": {
+    "title": "Settings",
+    "loginStatus": "Login Status",
+    "modelConfig": "Model Config",
+    "noModels": "No model configs. Please login and add one.",
+    "addModel": "Add Model",
+    "setDefault": "Set as default",
+    "delete": "Delete",
+    "view": "View",
+    "edit": "Edit",
+    "test": "Test",
+    "testing": "Testing…",
+    "testSuccess": "Test passed",
+    "testFailed": "Test failed",
+    "defaultModelSet": "Default model set successfully",
+    "confirmDelete": "Delete model config \"{name}\"?",
+    "modelName": "Model name",
+    "baseUrl": "API base URL",
+    "apiKey": "API key",
+    "scopePublic": "Public to other users",
+    "create": "Create",
+    "save": "Save",
+    "creating": "Creating…",
+    "updating": "Updating…",
+    "cancel": "Cancel",
+    "contextWindow": "Context Window (K)",
+    "maxOutputTokens": "Max Output (K)"
+  }
+}

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[架构文档标题]</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --c-primary: #1a1a2e; --c-accent: #0f3460; --c-accent-soft: #e8edf5;
+  --c-highlight: #3a6ea5; --c-success: #2d7d46; --c-success-bg: #eaf5ee;
+  --c-warning: #b8860b; --c-warning-bg: #fdf8ec; --c-danger: #c0392b; --c-danger-bg: #fdf0ee;
+  --c-info: #2980b9; --c-info-bg: #eaf2f8;
+  --c-gray-100: #f7f8fa; --c-gray-200: #ebedf0; --c-gray-600: #4b5563; --c-gray-700: #374151;
+  --max-width: 1100px; --radius-lg: 10px; --shadow-sm: 0 1px 3px rgba(0,0,0,.06);
+  --shadow-md: 0 4px 14px rgba(0,0,0,.08);
+}
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.75; color: var(--c-gray-700); background: var(--c-gray-100);
+}
+.cover {
+  background: linear-gradient(135deg, var(--c-primary), var(--c-accent) 60%, var(--c-highlight));
+  color: #fff; padding: 56px 32px 48px; text-align: center;
+}
+.cover h1 { font-size: 2rem; font-weight: 700; margin-bottom: 10px; }
+.cover .subtitle { font-size: 1.05rem; opacity: .88; max-width: 780px; margin: 0 auto; }
+.cover .meta { margin-top: 22px; font-size: .85rem; opacity: .75; }
+.container { max-width: var(--max-width); margin: 0 auto; padding: 0 24px 64px; }
+.toc {
+  background: #fff; border: 1px solid var(--c-gray-200); border-radius: var(--radius-lg);
+  padding: 24px 28px; margin: -28px auto 32px; max-width: var(--max-width); box-shadow: var(--shadow-md);
+}
+.toc-title { font-weight: 700; color: var(--c-primary); margin-bottom: 12px; }
+.toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 20px; }
+.toc-grid a { color: var(--c-gray-600); text-decoration: none; font-size: .92rem; }
+.toc-grid .num { color: var(--c-highlight); font-weight: 600; width: 26px; display: inline-block; }
+section {
+  background: #fff; border-radius: var(--radius-lg); padding: 32px 36px; margin-bottom: 24px;
+  border: 1px solid var(--c-gray-200); box-shadow: var(--shadow-sm);
+}
+section h2 { font-size: 1.35rem; color: var(--c-primary); margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--c-accent-soft); }
+section h3 { font-size: 1.08rem; color: var(--c-primary); margin: 22px 0 10px; }
+p, li { margin-bottom: 8px; } ul, ol { margin: 8px 0 14px 22px; }
+.callout { border-radius: 6px; padding: 14px 18px; margin: 14px 0; border-left: 4px solid; font-size: .93rem; }
+.callout.info { background: var(--c-info-bg); border-color: var(--c-info); }
+.callout.success { background: var(--c-success-bg); border-color: var(--c-success); }
+.callout.warning { background: var(--c-warning-bg); border-color: var(--c-warning); }
+.callout-title { font-weight: 700; margin-bottom: 6px; }
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th { background: var(--c-primary); color: #fff; padding: 9px 12px; text-align: left; }
+td { padding: 9px 12px; border-bottom: 1px solid var(--c-gray-200); }
+tr:nth-child(even) td { background: var(--c-gray-100); }
+code { background: var(--c-accent-soft); padding: 2px 6px; border-radius: 3px; font-size: .88em; }
+.flow-diagram {
+  background: var(--c-gray-100); border: 1px solid var(--c-gray-200); border-radius: 6px;
+  padding: 16px 20px; font-family: ui-monospace, monospace; font-size: .82rem; white-space: pre-wrap; margin: 12px 0;
+}
+a { color: var(--c-highlight); }
+.footer { text-align: center; padding: 24px; font-size: .82rem; color: var(--c-gray-600); }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>NN｜[架构文档标题]</h1>
+  <div class="subtitle">[一句话说明本文管的系统边界或原则]</div>
+  <div class="meta">WikiInsight · 架构 SSOT · YYYY-MM-DD · 类型：系统总图 / 专题架构 / 原则文</div>
+</div>
+
+<div class="container">
+<div class="toc">
+  <div class="toc-title">目录</div>
+  <div class="toc-grid">
+    <a href="#s1"><span class="num">01</span> 问题与动机</a>
+    <a href="#s2"><span class="num">02</span> 管什么、不管什么</a>
+    <a href="#s3"><span class="num">03</span> 整体结构</a>
+    <a href="#s4"><span class="num">04</span> 主流程</a>
+    <a href="#s5"><span class="num">05</span> 与相邻文档</a>
+    <a href="#s6"><span class="num">06</span> 一句话总纲</a>
+  </div>
+</div>
+
+<section id="s1">
+  <h2>01 · 问题与动机</h2>
+  <p>[为什么需要这份架构文，而不是一份功能方案。]</p>
+</section>
+
+<section id="s2">
+  <h2>02 · 管什么、不管什么</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>事项</th><th>本文负责</th><th>交给其他文档</th></tr></thead>
+      <tbody>
+        <tr><td>[边界项]</td><td>[是 / 否]</td><td>[design-docs/NN 或 architecture/NN]</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="s3">
+  <h2>03 · 整体结构</h2>
+  <div class="flow-diagram">front_end（Next.js :3005）
+        │
+        ▼
+back_end（FastAPI :9300）
+        │
+        ▼
+.wiki_insight / SQLite</div>
+  <p>[分层、模块职责、不可破的边界。]</p>
+</section>
+
+<section id="s4">
+  <h2>04 · 主流程</h2>
+  <p>[系统级主流程。功能级步骤留给方案文档。]</p>
+</section>
+
+<section id="s5">
+  <h2>05 · 与相邻文档</h2>
+  <ul>
+    <li>架构：<a href="README.md">docs/architecture/README.md</a></li>
+    <li>方案：相关 design-docs</li>
+  </ul>
+</section>
+
+<section id="s6">
+  <h2>06 · 一句话总纲</h2>
+  <div class="callout success">
+    <div class="callout-title">总纲</div>
+    [用一句话固定本文的系统约定。]
+  </div>
+</section>
+</div>
+
+<div class="footer">WikiInsight · 架构文档模板 · 章节可按系统总图 / 专题架构 / 原则文调整</div>
+</body>
+</html>

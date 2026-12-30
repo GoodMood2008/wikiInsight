@@ -1,0 +1,8 @@
+{
+  "defaultChapter": "login",
+  "chapters": [
+    { "id": "login", "title": "登录", "file": "login.md" },
+    { "id": "model", "title": "模型配置", "file": "model.md" },
+    { "id": "faq", "title": "常见问题", "file": "faq.md" }
+  ]
+}

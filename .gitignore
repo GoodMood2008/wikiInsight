@@ -1,0 +1,59 @@
+# WikiInsight：持久化与工作区
+.wiki_insight
+.wiki_insight_user_config
+.wiki_insight_user_task
+workspace
+private
+
+# 日志
+logs/
+*.log
+
+# Python
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.langchain_agentx/*
+!.langchain_agentx/skills/
+!.langchain_agentx/skills/**
+!.langchain_agentx/agents/
+!.langchain_agentx/agents/**
+.langchain_agentx/skills/.langchain_agentx/
+.langchain_agentx/skills/.wiki_insight/
+.langchain_agentx/skills/workspace/
+.agent_tool_output/
+.venv/
+venv/
+env/
+rg
+
+# 环境变量与本地配置
+.env
+.env.local
+.env.*.local
+
+# 前端 / Node.js
+node_modules/
+front_end/node_modules
+front_end/dist
+front_end/.vite
+front_end/.next
+front_end/tsconfig.tsbuildinfo
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.wiki_tmp/
+.icenter_wiki_tmp/
+temp/
+
+# pytest 临时测试库
+back_end/app/_tmp_deps_db/

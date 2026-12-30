@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[计划标题] — 实施计划（单 HTML 双流版）</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --c-primary: #1a1a2e; --c-primary-light: #16213e; --c-accent: #0f3460; --c-accent-soft: #e8edf5;
+  --c-highlight: #3a6ea5; --c-highlight-bg: #f0f5fc;
+  --c-success: #2d7d46;  --c-success-bg: #eaf5ee;
+  --c-warning: #b8860b;  --c-warning-bg: #fdf8ec;
+  --c-danger: #c0392b;   --c-danger-bg: #fdf0ee;
+  --c-info: #2980b9;     --c-info-bg: #eaf2f8;
+  --c-gray-100: #f7f8fa;  --c-gray-200: #ebedf0; --c-gray-300: #d1d5db; --c-gray-400: #9ca3af;
+  --c-gray-500: #6b7280;  --c-gray-600: #4b5563; --c-gray-700: #374151; --c-gray-800: #1f2937; --c-gray-900: #111827;
+  --max-width: 1100px; --radius: 6px; --radius-lg: 10px; --shadow-sm: 0 1px 3px rgba(0,0,0,.06); --shadow-md: 0 4px 14px rgba(0,0,0,.08);
+}
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.75; color: var(--c-gray-700); background: var(--c-gray-100);
+}
+.cover {
+  background: linear-gradient(135deg, var(--c-primary) 0%, var(--c-accent) 60%, var(--c-highlight) 100%);
+  color: #fff; padding: 56px 40px 48px; text-align: center; position: relative; overflow: hidden;
+}
+.cover::before {
+  content: ""; position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0v60M0 30h60' stroke='rgba(255,255,255,.04)' stroke-width='1'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.cover h1 { font-size: 2rem; font-weight: 700; margin-bottom: 10px; position: relative; }
+.cover .subtitle { font-size: 1rem; opacity: .85; position: relative; }
+.cover .meta {
+  margin-top: 20px; font-size: .82rem; opacity: .7; position: relative;
+  display: flex; justify-content: center; gap: 24px; flex-wrap: wrap;
+}
+.cover .meta span { display: inline-flex; align-items: center; gap: 4px; }
+.cover .status-badge {
+  display: inline-block; margin-top: 16px; padding: 6px 20px;
+  border-radius: 20px; font-size: .85rem; font-weight: 600;
+  background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.3);
+  position: relative;
+}
+.cover .status-badge.in-progress { background: rgba(184,134,11,.3); border-color: rgba(184,134,11,.5); }
+.cover .status-badge.done { background: rgba(45,125,70,.3); border-color: rgba(45,125,70,.5); }
+.container { max-width: var(--max-width); margin: 0 auto; padding: 0 28px; }
+.content { padding: 0 0 80px; }
+.toc {
+  background: #fff; border: 1px solid var(--c-gray-200); border-radius: var(--radius-lg);
+  padding: 24px 30px; margin: -28px auto 36px; max-width: var(--max-width);
+  box-shadow: var(--shadow-md); position: relative; z-index: 1;
+}
+.toc-title { font-size: 1rem; font-weight: 700; color: var(--c-primary); margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid var(--c-accent-soft); }
+.toc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 20px; }
+.toc-grid a { color: var(--c-gray-600); text-decoration: none; font-size: .88rem; padding: 3px 0; transition: color .15s; }
+.toc-grid a:hover { color: var(--c-highlight); }
+.toc-grid .num { display: inline-block; width: 22px; color: var(--c-highlight); font-weight: 600; }
+section {
+  background: #fff; border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+  padding: 32px 36px; margin-bottom: 24px; border: 1px solid var(--c-gray-200);
+}
+section h2 {
+  font-size: 1.3rem; font-weight: 700; color: var(--c-primary);
+  margin-bottom: 18px; padding-bottom: 8px; border-bottom: 2px solid var(--c-accent-soft);
+  display: flex; align-items: center; gap: 10px;
+}
+section h2 .icon {
+  width: 26px; height: 26px; background: var(--c-accent-soft); border-radius: var(--radius);
+  display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; flex-shrink: 0;
+}
+section h3 { font-size: 1.08rem; font-weight: 600; color: var(--c-primary-light); margin: 24px 0 10px; padding-left: 12px; border-left: 3px solid var(--c-highlight); }
+p { margin-bottom: 12px; }
+ul, ol { margin: 6px 0 14px 22px; }
+li { margin-bottom: 4px; }
+.progress-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+.progress-bar .phase-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: .82rem; font-weight: 500;
+  border: 1px solid var(--c-gray-200); background: var(--c-gray-100);
+}
+.progress-bar .phase-pill.done { background: var(--c-success-bg); border-color: #b2dfdb; color: var(--c-success); }
+.progress-bar .phase-pill.active { background: var(--c-warning-bg); border-color: #f5e6a3; color: var(--c-warning); }
+.progress-bar .phase-pill.pending { color: var(--c-gray-500); }
+.phase {
+  background: var(--c-gray-100); border: 1px solid var(--c-gray-200);
+  border-radius: var(--radius-lg); padding: 24px 28px; margin-bottom: 20px;
+}
+.phase h3 {
+  font-size: 1.1rem; font-weight: 700; color: var(--c-primary);
+  margin: 0 0 14px; padding: 0; border: none;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.phase-status { font-size: .75rem; font-weight: 600; padding: 3px 10px; border-radius: 12px; }
+.phase-status.done { background: var(--c-success-bg); color: var(--c-success); }
+.phase-status.active { background: var(--c-warning-bg); color: var(--c-warning); }
+.phase-status.pending { background: var(--c-gray-200); color: var(--c-gray-500); }
+.phase-goal {
+  font-size: .93rem; color: var(--c-gray-600); margin-bottom: 16px;
+  padding: 10px 14px; background: var(--c-highlight-bg); border-radius: var(--radius); border-left: 3px solid var(--c-highlight);
+}
+.task-group { margin-bottom: 14px; }
+.task-group-title {
+  font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--c-highlight); margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--c-gray-200);
+}
+.task-group.verify .task-group-title { color: var(--c-success); }
+.task-group.ref .task-group-title { color: var(--c-info); }
+.task-group-title::before {
+  display: inline-block; width: 16px; text-align: center; margin-right: 4px;
+}
+.task-group:not(.verify):not(.ref) .task-group-title::before { content: "▸"; }
+.task-group.verify .task-group-title::before { content: "✓"; }
+.task-group.ref .task-group-title::before { content: "📖"; }
+label.task {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 10px; margin-bottom: 2px; border-radius: var(--radius); cursor: pointer; transition: background .15s; font-size: .92rem; color: var(--c-gray-700);
+}
+label.task:hover { background: rgba(58,110,165,.06); }
+label.task input[type="checkbox"] {
+  width: 17px; height: 17px; margin-top: 2px; flex-shrink: 0; accent-color: var(--c-highlight); cursor: pointer;
+}
+label.task input[type="checkbox"]:checked + span { color: var(--c-gray-400); text-decoration: line-through; }
+.callout { border-radius: var(--radius); padding: 14px 18px; margin: 14px 0; font-size: .92rem; border-left: 4px solid; }
+.callout.info    { background: var(--c-info-bg);    border-color: var(--c-info);    color: #1a5276; }
+.callout.success { background: var(--c-success-bg); border-color: var(--c-success); color: #1e5631; }
+.callout.warning { background: var(--c-warning-bg); border-color: var(--c-warning); color: #7a5c00; }
+.callout.danger  { background: var(--c-danger-bg);  border-color: var(--c-danger);  color: #922b21; }
+.callout .callout-title { font-weight: 700; margin-bottom: 4px; }
+.table-wrap { overflow-x: auto; margin: 14px 0; }
+table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+th { background: var(--c-primary); color: #fff; font-weight: 600; text-align: left; padding: 9px 12px; white-space: nowrap; }
+td { padding: 9px 12px; border-bottom: 1px solid var(--c-gray-200); vertical-align: top; }
+tr:nth-child(even) td { background: var(--c-gray-100); }
+.code-block { background: var(--c-gray-900); color: #e0e0e0; border-radius: var(--radius); padding: 18px 22px; margin: 12px 0; overflow-x: auto; font-family: "JetBrains Mono", Consolas, monospace; font-size: .83rem; line-height: 1.55; white-space: pre; }
+.code-block .comment { color: #6a9955; }
+.code-block .keyword { color: #569cd6; }
+.code-block .string { color: #ce9178; }
+code { background: var(--c-accent-soft); color: var(--c-accent); padding: 2px 5px; border-radius: 3px; font-family: "JetBrains Mono", Consolas, monospace; font-size: .86em; }
+.diagram { background: #fff; border: 1px solid var(--c-gray-200); border-radius: var(--radius); padding: 20px; margin: 16px 0; text-align: center; overflow-x: auto; }
+.diagram .caption { font-size: .82rem; color: var(--c-gray-500); margin-top: 10px; font-style: italic; }
+.semantic-block {
+  margin: 18px 0; border: 1px dashed var(--c-gray-300); border-radius: var(--radius); padding: 14px 16px; background: #fcfcfd;
+}
+.semantic-block .semantic-title {
+  font-size: .82rem; font-weight: 700; color: var(--c-highlight); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 10px;
+}
+.action-list { margin: 10px 0; }
+.action-item {
+  display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--c-gray-200);
+}
+.action-item:last-child { border-bottom: none; }
+.action-num {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--c-highlight); color: #fff; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: .82rem; flex-shrink: 0;
+}
+.action-text { font-size: .93rem; color: var(--c-gray-700); padding-top: 3px; }
+.footer { text-align: center; padding: 28px 20px; font-size: .8rem; color: var(--c-gray-400); border-top: 1px solid var(--c-gray-200); background: var(--c-gray-100); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <h1>[计划标题]</h1>
+  <div class="subtitle">[副标题说明：一句话说清本次实施要收敛什么]</div>
+  <div class="meta">
+    <span>📅 创建：YYYY-MM-DD</span>
+    <span>✏️ 更新：YYYY-MM-DD</span>
+    <span>👤 负责人：XXX</span>
+  </div>
+  <div class="status-badge in-progress">🔄 执行中</div>
+</div>
+
+<div class="toc container">
+  <div class="toc-title">目录导航</div>
+  <div class="toc-grid">
+    <a href="#review-gate"><span class="num">00</span> 设计语义评审门禁</a>
+    <a href="#progress"><span class="num">01</span> 执行进度总览</a>
+    <a href="#goal"><span class="num">02</span> 总体目标</a>
+    <a href="#phases"><span class="num">03</span> 实施阶段</a>
+    <a href="#risk"><span class="num">04</span> 风险与应对</a>
+    <a href="#verify"><span class="num">05</span> 验收标准</a>
+    <a href="#timeline"><span class="num">06</span> 时间估算</a>
+    <a href="#next"><span class="num">07</span> 下一步行动</a>
+  </div>
+</div>
+
+<div class="container content">
+<section id="review-gate">
+  <h2><span class="icon">00</span> 设计语义评审门禁</h2>
+  <div class="callout warning">
+    <div class="callout-title">Claude Code 设计语义评审（强制）</div>
+    实施计划在进入实现前，必须先经过 Claude Code 的设计语义评审；评审对象是目标、边界、风险、回滚、验收与阶段拆分，而不是代码语法。
+  </div>
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>评审人</td><td>Claude Code</td></tr>
+          <tr><td>评审对象</td><td>计划语义，不是代码语法</td></tr>
+          <tr><td>评审结论</td><td>[通过 / 不通过]</td></tr>
+          <tr><td>进入实现</td><td>[允许 / 不允许]</td></tr>
+          <tr><td>冻结条件</td><td>[列出必须完成的修正项]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="progress">
+  <h2><span class="icon">01</span> 执行进度总览</h2>
+  <div class="progress-bar">
+    <div class="phase-pill done">✅ Phase 1：基础架构</div>
+    <div class="phase-pill active">🔄 Phase 2：核心功能</div>
+    <div class="phase-pill pending">⏸️ Phase 3：集成优化</div>
+    <div class="phase-pill pending">⏸️ Phase 4：收尾文档</div>
+  </div>
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>当前状态</td><td>[整体状态摘要]</td></tr>
+          <tr><td>已完成阶段</td><td>[已完成的 Phase]</td></tr>
+          <tr><td>当前阶段</td><td>[当前进行中的 Phase]</td></tr>
+          <tr><td>阻塞点</td><td>[如无则写无]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="goal">
+  <h2><span class="icon">02</span> 总体目标</h2>
+  <p>一段话描述本次实施要达成的目标。清晰、具体、可验证。</p>
+
+  <h3>工程硬约束</h3>
+  <div class="callout info">
+    <div class="callout-title">编码风格指南（强制）</div>
+    本实施计划遵循 <a href="coding-style-guide.html">coding-style-guide.html</a>；后端 verify 须在项目根目录执行 pytest，前端 verify 须在 <code>front_end/</code> 目录执行 npm run build。
+  </div>
+  <div class="callout warning">
+    <div class="callout-title">OOP 组织代码（强制）</div>
+    每个 <code>.py</code> 围绕一个核心类组织；测试文件严格 <code>test_&lt;被测文件名&gt;.py</code> 一对一。
+  </div>
+  <div class="callout warning">
+    <div class="callout-title">新增文件头部说明（强制）</div>
+    每个新增文件头部包含：职责、链路位置、当前裁剪范围。
+  </div>
+  <div class="callout warning">
+    <div class="callout-title">架构对照（强制）</div>
+    架构对照：先读 <a href="../../architecture/README.md">docs/architecture/README.md</a>；系统总图编写后再引用对应 HTML。<br>
+    每个 Phase 必须先列「架构对照点（文件 + 类/函数）」。
+  </div>
+  <div class="callout warning">
+    <div class="callout-title">设计文档先行（强制）</div>
+    涉及架构变更时须先更新设计文档；API 契约变更须标注 breaking change。
+  </div>
+
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>目标</td><td>[本次实施目标]</td></tr>
+          <tr><td>成功标准</td><td>[完成判据]</td></tr>
+          <tr><td>硬约束</td><td>[必须遵守的工程约束]</td></tr>
+          <tr><td>不做</td><td>[明确不纳入本次计划的事项]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="phases">
+  <h2><span class="icon">03</span> 实施阶段</h2>
+
+  <div class="phase">
+    <h3>Phase 1：基础架构搭建 <span class="phase-status done">✅ 已完成</span></h3>
+    <div class="phase-goal"><strong>目标：</strong>建立基础类和抽象接口，为后续重构提供基础。</div>
+
+    <div class="task-group">
+      <div class="task-group-title">梳理现有实现</div>
+      <label class="task"><input type="checkbox" checked><span>back_end/app/routers/：当前路由职责与调用关系</span></label>
+      <label class="task"><input type="checkbox" checked><span>front_end/src/app/page.tsx：首页外壳与设置入口</span></label>
+    </div>
+
+    <div class="task-group ref">
+      <div class="task-group-title">架构对照点（本 Phase 对照点）</div>
+      <label class="task"><input type="checkbox" checked><span>docs/architecture/README.md</span></label>
+      <label class="task"><input type="checkbox" checked><span>back_end/app/routers/home.py：首页卡片路由</span></label>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-title">任务清单</div>
+      <label class="task"><input type="checkbox" checked><span>1.1 确认后端入口与 <code>/wikiinsight</code> 前缀</span></label>
+      <label class="task"><input type="checkbox" checked><span>1.2 补齐对应 <code>test_*.py</code></span></label>
+      <label class="task"><input type="checkbox" checked><span>1.3 梳理现有路由与数据库调用关系</span></label>
+    </div>
+
+    <div class="task-group verify">
+      <div class="task-group-title">verify 验收标准</div>
+      <label class="task"><input type="checkbox" checked><span>pytest back_end/app/test_main.py -v（全绿）</span></label>
+      <label class="task"><input type="checkbox" checked><span>pytest back_end/ -v（回归全绿）</span></label>
+    </div>
+  </div>
+
+  <div class="phase">
+    <h3>Phase 2：核心功能实现 <span class="phase-status active">🔄 进行中</span></h3>
+    <div class="phase-goal"><strong>目标：</strong>实现核心业务逻辑，完成端到端链路。</div>
+
+    <div class="task-group ref">
+      <div class="task-group-title">架构对照点（本 Phase 对照点）</div>
+      <label class="task"><input type="checkbox" checked><span>front_end/src/components/SettingModal.tsx: 设置弹窗</span></label>
+      <label class="task"><input type="checkbox"><span>front_end/next.config.ts: /wikiinsight 代理</span></label>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-title">任务清单</div>
+      <label class="task"><input type="checkbox" checked><span>2.1 保持首页卡片风格并接入现有设置弹窗</span></label>
+      <label class="task"><input type="checkbox"><span>2.2 前端调用与后端契约对齐</span></label>
+      <label class="task"><input type="checkbox"><span>2.3 cd front_end && npm run build</span></label>
+    </div>
+
+    <div class="task-group verify">
+      <div class="task-group-title">verify 验收标准</div>
+      <label class="task"><input type="checkbox"><span>pytest back_end/ -v（全绿）</span></label>
+      <label class="task"><input type="checkbox"><span>cd front_end && npm run build</span></label>
+    </div>
+  </div>
+
+  <div class="phase">
+    <h3>Phase 4：收尾文档 <span class="phase-status pending">⏸️ 待实施</span></h3>
+    <div class="phase-goal"><strong>目标：</strong>作为计划最后一个阶段，按改动类型落盘收尾文档。功能改进写 <code>docs/release/</code>；故障修复写 <code>docs/bug/</code>。</div>
+
+    <div class="task-group">
+      <div class="task-group-title">梳理现有实现</div>
+      <label class="task"><input type="checkbox"><span>对照本次方案 / 故障现象，判定收尾文档类型</span></label>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-title">任务清单</div>
+      <label class="task"><input type="checkbox"><span>功能改进：编写 <code>docs/release/YYYY-MM-DD-主题.md</code>，并更新 <code>docs/release/README.md</code></span></label>
+      <label class="task"><input type="checkbox"><span>故障修复：编写 <code>docs/bug/主题-YYYY-MM-DD.md</code>，并更新 <code>docs/bug/README.md</code></span></label>
+    </div>
+
+    <div class="task-group verify">
+      <div class="task-group-title">verify 验收标准</div>
+      <label class="task"><input type="checkbox"><span>适用的收尾文档已落盘，计划与方案链接可打开</span></label>
+      <label class="task"><input type="checkbox"><span>pytest / npm run build 等本计划验收命令已通过</span></label>
+    </div>
+  </div>
+
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>阶段顺序</td><td>[Phase 顺序摘要]</td></tr>
+          <tr><td>当前阶段目标</td><td>[当前阶段的目标]</td></tr>
+          <tr><td>完成门槛</td><td>[下一阶段前必须满足的条件]</td></tr>
+          <tr><td>收尾文档</td><td>[功能改进 → docs/release；故障修复 → docs/bug；两者都有则两份都写]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="risk">
+  <h2><span class="icon">04</span> 风险与应对</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>编号</th><th>风险描述</th><th>影响</th><th>概率</th><th>应对策略</th><th>回滚方案</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>R1</td><td>现有功能回归</td><td>高</td><td>中</td><td>每个 Phase 完成后运行完整测试</td><td>保留原有代码，渐进式迁移</td></tr>
+        <tr><td>R2</td><td>性能影响</td><td>中</td><td>低</td><td>重构前后性能对比测试</td><td>添加缓存层</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>最高风险</td><td>[最高风险项]</td></tr>
+          <tr><td>主要应对</td><td>[主要应对策略]</td></tr>
+          <tr><td>回滚</td><td>[主要回滚方式]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="verify">
+  <h2><span class="icon">05</span> 验收标准</h2>
+
+  <h3>功能验收</h3>
+  <div class="task-group verify">
+    <label class="task"><input type="checkbox"><span>核心功能符合设计文档描述</span></label>
+    <label class="task"><input type="checkbox"><span>端到端流程正常运行</span></label>
+    <label class="task"><input type="checkbox"><span>API 契约与设计文档一致</span></label>
+  </div>
+
+  <h3>质量验收</h3>
+  <div class="task-group verify">
+    <label class="task"><input type="checkbox"><span>pytest back_end/ -v（全绿）</span></label>
+    <label class="task"><input type="checkbox"><span>cd front_end && npm run build（如涉前端）</span></label>
+    <label class="task"><input type="checkbox"><span>无循环依赖</span></label>
+    <label class="task"><input type="checkbox"><span>新增文件头部说明完整</span></label>
+  </div>
+
+  <h3>文档验收</h3>
+  <div class="task-group verify">
+    <label class="task"><input type="checkbox"><span>设计语义评审门禁存在且结论明确</span></label>
+    <label class="task"><input type="checkbox"><span>评审通过前禁止进入实现</span></label>
+    <label class="task"><input type="checkbox"><span>最后阶段已写收尾文档：功能改进 → docs/release；故障修复 → docs/bug</span></label>
+  </div>
+
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>功能验收</td><td>[功能完成标准]</td></tr>
+          <tr><td>质量验收</td><td>[质量完成标准]</td></tr>
+          <tr><td>文档验收</td><td>[文档完成标准；含最后阶段 release 或 bug 收尾]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="timeline">
+  <h2><span class="icon">06</span> 时间估算</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Phase</th><th>预计工时</th><th>依赖</th></tr></thead>
+      <tbody>
+        <tr><td>Phase 1：基础架构</td><td>1 天</td><td>-</td></tr>
+        <tr><td>Phase 2：核心功能</td><td>2 天</td><td>Phase 1</td></tr>
+        <tr><td>Phase 3：集成优化</td><td>1 天</td><td>Phase 2</td></tr>
+        <tr><td>Phase 4：收尾文档</td><td>0.5 天</td><td>Phase 3</td></tr>
+        <tr style="font-weight:700"><td>总计</td><td>4.5 天</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="diagram">
+    <svg width="680" height="100" viewBox="0 0 680 100" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6" fill="none" stroke="#9ca3af" stroke-width="1.2"/>
+        </marker>
+      </defs>
+      <rect x="20" y="30" width="160" height="40" rx="6" fill="#1a1a2e"/>
+      <text x="100" y="55" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Phase 1</text>
+      <line x1="180" y1="50" x2="230" y2="50" stroke="#9ca3af" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="240" y="30" width="160" height="40" rx="6" fill="#0f3460"/>
+      <text x="320" y="55" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Phase 2</text>
+      <line x1="400" y1="50" x2="450" y2="50" stroke="#9ca3af" stroke-width="1.2" marker-end="url(#arr)"/>
+      <rect x="460" y="30" width="160" height="40" rx="6" fill="#3a6ea5"/>
+      <text x="540" y="55" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Phase 3</text>
+    </svg>
+    <div class="caption">图：Phase 依赖关系（串行）</div>
+  </div>
+
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>总工时</td><td>[总预计工时]</td></tr>
+          <tr><td>关键依赖</td><td>[关键依赖关系]</td></tr>
+          <tr><td>并发空间</td><td>[哪些阶段可并行 / 哪些必须串行]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="next">
+  <h2><span class="icon">07</span> 下一步行动</h2>
+  <div class="action-list">
+    <div class="action-item"><div class="action-num">1</div><div class="action-text">评审设计文档和实施计划</div></div>
+    <div class="action-item"><div class="action-num">2</div><div class="action-text">确认技术方案，对齐接口定义</div></div>
+    <div class="action-item"><div class="action-num">3</div><div class="action-text">进入下一个待实施阶段</div></div>
+  </div>
+
+  <div class="semantic-block">
+    <div class="semantic-title">语义摘要（AI/审阅共用）</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>项</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td>当前立即动作</td><td>[最先执行的动作]</td></tr>
+          <tr><td>待确认项</td><td>[仍需确认的事项]</td></tr>
+          <tr><td>推进条件</td><td>[进入下一步前必须满足的条件]</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="callout success">
+    <div class="callout-title">本计划的最终结论</div>
+    <p>在这里用 3–5 句话总结：当前状态、是否允许进入实现、主要风险与下一步重点。</p>
+  </div>
+</section>
+</div>
+
+<div class="footer">WikiInsight · 实施计划 HTML 模板（单 HTML 双流版）</div>
+</body>
+</html>

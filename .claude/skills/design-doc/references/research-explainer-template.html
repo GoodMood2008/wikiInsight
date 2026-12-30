@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>[模块名] — 运作原理一页通</title>
+<style>
+/* ═══════════════════════════════════════════════════════
+   全局
+   ═══════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+  font: 14.5px/1.7 -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  color: #1a1a1a;
+  background: #fff;
+}
+
+/* ═══════════════════════════════════════════════════════
+   标题区
+   ═══════════════════════════════════════════════════════ */
+.header { margin-bottom: 28px; }
+.header h1 {
+  font-size: 1.6rem; font-weight: 700; color: #111827;
+  border-bottom: 2px solid #2563eb; padding-bottom: 10px; margin-bottom: 12px;
+}
+.header .summary {
+  background: #f0f4ff; border-left: 4px solid #2563eb;
+  padding: 12px 16px; border-radius: 0 6px 6px 0;
+  font-size: .95rem; color: #1e3a5f; margin-bottom: 12px;
+}
+.header .scopes {
+  font-size: .88rem; color: #6b7280;
+}
+.header .scopes li { margin-bottom: 3px; }
+.header .scopes strong { color: #374151; }
+
+/* ═══════════════════════════════════════════════════════
+   区块标题
+   ═══════════════════════════════════════════════════════ */
+h2 {
+  font-size: 1.2rem; font-weight: 700; color: #111827;
+  margin: 32px 0 14px; padding-bottom: 6px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex; align-items: center; gap: 8px;
+}
+h2 .badge {
+  font-size: .7rem; font-weight: 600; padding: 2px 8px;
+  border-radius: 10px; background: #eef2ff; color: #4f46e5;
+}
+
+/* ═══════════════════════════════════════════════════════
+   SVG 流程图
+   ═══════════════════════════════════════════════════════ */
+.diagram-wrap {
+  background: #f8f9fa; border: 1px solid #e5e7eb;
+  border-radius: 8px; padding: 24px; margin: 16px 0;
+  text-align: center; overflow-x: auto;
+}
+.diagram-wrap .caption {
+  font-size: .8rem; color: #9ca3af; margin-top: 10px; font-style: italic;
+}
+
+/* ═══════════════════════════════════════════════════════
+   代码片段
+   ═══════════════════════════════════════════════════════ */
+.snippet {
+  background: #f8f9fa; border: 1px solid #e5e7eb;
+  border-radius: 8px; padding: 16px 20px; margin: 14px 0;
+}
+.snippet .role {
+  font-size: .88rem; font-weight: 600; color: #2563eb;
+  margin-bottom: 6px;
+}
+.snippet .source {
+  font-size: .75rem; color: #9ca3af; margin-bottom: 10px;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+}
+.snippet pre {
+  margin: 0; white-space: pre; overflow-x: auto;
+  font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+  font-size: 13px; line-height: 1.55; color: #1f2937;
+}
+.snippet pre .comment { color: #6a9955; }
+.snippet pre .keyword { color: #2563eb; }
+.snippet pre .string  { color: #b45309; }
+.snippet pre .fn      { color: #7c3aed; }
+
+/* ═══════════════════════════════════════════════════════
+   Gotchas
+   ═══════════════════════════════════════════════════════ */
+.gotchas {
+  background: #fef2f2; border: 1px solid #fecaca;
+  border-radius: 8px; padding: 18px 22px; margin: 20px 0;
+}
+.gotchas h2 { border-bottom-color: #fecaca; color: #991b1b; margin-top: 0; }
+.gotchas h2 .badge { background: #fef2f2; color: #dc2626; }
+.gotchas ul { list-style: none; padding: 0; }
+.gotchas li {
+  padding: 10px 0; border-bottom: 1px solid #fee2e2;
+  font-size: .9rem; color: #7f1d1d;
+}
+.gotchas li:last-child { border-bottom: none; }
+.gotchas li strong { color: #991b1b; }
+
+/* ═══════════════════════════════════════════════════════
+   打印优化
+   ═══════════════════════════════════════════════════════ */
+@media print {
+  body { max-width: 100%; padding: 0; }
+  .diagram-wrap { break-inside: avoid; }
+  .snippet { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     1. 标题 + 一句话总结 + 适用场景
+     ═══════════════════════════════════════════════════════ -->
+<div class="header">
+  <h1>[模块名] — 运作原理一页通</h1>
+  <div class="summary">
+    [一句话总结，不超过 25 字]
+  </div>
+  <ul class="scopes">
+    <li><strong>适用场景 1：</strong>什么时候需要理解这个模块</li>
+    <li><strong>适用场景 2：</strong>什么时候需要理解这个模块</li>
+    <li><strong>适用场景 3：</strong>什么时候需要理解这个模块</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     2. SVG 流程图
+     ═══════════════════════════════════════════════════════ -->
+<h2><span class="badge">核心</span> 数据流 / 调用链</h2>
+
+<div class="diagram-wrap">
+  <svg width="860" height="320" viewBox="0 0 860 320" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6" fill="none" stroke="#2563eb" stroke-width="1.2"/>
+      </marker>
+      <marker id="arrow-red" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L8,3 L0,6" fill="none" stroke="#dc2626" stroke-width="1.2"/>
+      </marker>
+    </defs>
+
+    <!-- 入口节点 -->
+    <rect x="30" y="30" width="140" height="44" rx="8" fill="#2563eb"/>
+    <text x="100" y="57" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">入口：invoke()</text>
+
+    <!-- 箭头：入口 → 判断 -->
+    <line x1="170" y1="52" x2="220" y2="52" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+    <!-- 判断菱形 -->
+    <polygon points="280,20 340,52 280,84 220,52" fill="#fff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="280" y="57" text-anchor="middle" fill="#2563eb" font-size="11" font-weight="600">条件？</text>
+
+    <!-- 正常路径 -->
+    <line x1="340" y1="52" x2="400" y2="52" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <text x="370" y="45" text-anchor="middle" fill="#2563eb" font-size="10">是</text>
+
+    <rect x="410" y="30" width="150" height="44" rx="8" fill="#fff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="485" y="57" text-anchor="middle" fill="#1f2937" font-size="12" font-weight="500">处理 A</text>
+
+    <line x1="560" y1="52" x2="620" y2="52" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+    <rect x="630" y="30" width="150" height="44" rx="8" fill="#fff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="705" y="57" text-anchor="middle" fill="#1f2937" font-size="12" font-weight="500">处理 B</text>
+
+    <!-- 异常路径 -->
+    <line x1="280" y1="84" x2="280" y2="140" stroke="#dc2626" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+    <text x="295" y="115" fill="#dc2626" font-size="10">否</text>
+
+    <rect x="200" y="150" width="160" height="44" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="280" y="177" text-anchor="middle" fill="#dc2626" font-size="12" font-weight="500">异常处理</text>
+
+    <!-- 外部依赖（虚线框） -->
+    <rect x="630" y="150" width="150" height="44" rx="8" fill="#f9fafb" stroke="#9ca3af" stroke-width="1.5" stroke-dasharray="6,3"/>
+    <text x="705" y="177" text-anchor="middle" fill="#6b7280" font-size="12" font-weight="500">外部依赖</text>
+
+    <line x1="705" y1="74" x2="705" y2="150" stroke="#9ca3af" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+    <!-- 汇聚 -->
+    <rect x="350" y="250" width="160" height="44" rx="8" fill="#2563eb"/>
+    <text x="430" y="277" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">返回结果</text>
+
+    <line x1="705" y1="74" x2="705" y2="230" stroke="#2563eb" stroke-width="1"/>
+    <line x1="705" y1="230" x2="510" y2="272" stroke="#2563eb" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+    <line x1="280" y1="194" x2="280" y2="230" stroke="#dc2626" stroke-width="1"/>
+    <line x1="280" y1="230" x2="350" y2="272" stroke="#dc2626" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+  </svg>
+  <div class="caption">图：核心数据流 — 正常路径（蓝）+ 异常分支（红）+ 外部依赖（虚线）</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     3. 关键代码片段
+     ═══════════════════════════════════════════════════════ -->
+
+<!-- 片段 1 -->
+<h2><span class="badge">代码</span> 片段 1：入口调度</h2>
+<div class="snippet">
+  <div class="role">invoke() 是整个流程的入口，负责条件判断和路径分发。</div>
+  <div class="source">langchain_agentx/loop/graph.py:45-68</div>
+  <pre><span class="keyword">async def</span> <span class="fn">invoke</span>(self, state):
+    result = <span class="keyword">await</span> self._check_condition(state)  <span class="comment">// ← 为什么先检查：避免无效调用浪费 token</span>
+    <span class="keyword">if not</span> result.valid:
+        <span class="keyword">return</span> self._handle_error(result)       <span class="comment">// ← 早期返回而非抛异常：保持 state 可追踪</span>
+
+    processed = self._transform(state)           <span class="comment">// ← 为什么需要 transform：输入格式对齐下游</span>
+    <span class="keyword">return await</span> self._dispatch(processed)</div>
+</div>
+
+<!-- 片段 2 -->
+<h2><span class="badge">代码</span> 片段 2：核心处理逻辑</h2>
+<div class="snippet">
+  <div class="role">_dispatch() 是正常路径的核心，处理实际业务逻辑。</div>
+  <div class="source">langchain_agentx/loop/graph.py:70-95</div>
+  <pre><span class="keyword">async def</span> <span class="fn">_dispatch</span>(self, state):
+    <span class="keyword">for</span> step <span class="keyword">in</span> self.pipeline:
+        state = <span class="keyword">await</span> step.run(state)          <span class="comment">// ← 为什么用 pipeline 模式：每步可独立测试和替换</span>
+        <span class="keyword">if</span> state.get(<span class="string">"exit_flag"</span>):
+            <span class="keyword">break</span>                               <span class="comment">// ← 提前退出机制：避免多余步骤浪费资源</span>
+    <span class="keyword">return</span> state</div>
+</div>
+
+<!-- 片段 3 -->
+<h2><span class="badge">代码</span> 片段 3：异常兜底</h2>
+<div class="snippet">
+  <div class="role">_handle_error() 确保异常不会丢失上下文信息。</div>
+  <div class="source">langchain_agentx/loop/graph.py:97-112</div>
+  <pre><span class="keyword">def</span> <span class="fn">_handle_error</span>(self, result):
+    <span class="keyword">return</span> {
+        <span class="string">"messages"</span>: result.messages,           <span class="comment">// ← 保留已有消息：下游可复用</span>
+        <span class="string">"error"</span>: result.reason,                 <span class="comment">// ← 记录原因而非堆栈：面向调用者而非开发者</span>
+        <span class="string">"exit_flag"</span>: <span class="keyword">True</span>,                      <span class="comment">// ← 标记退出：上层 loop 不再重试</span>
+    }</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     4. Gotchas
+     ═══════════════════════════════════════════════════════ -->
+<div class="gotchas">
+  <h2><span class="badge">注意</span> Gotchas — 不直观 / 容易踩坑的点</h2>
+  <ul>
+    <li><strong>exit_flag 不会被自动重置</strong> — 如果复用 state 对象，上一次的退出标记会导致下一次直接跳过所有步骤。</li>
+    <li><strong>pipeline 顺序敏感</strong> — transform 必须在 dispatch 之前，否则输入格式不匹配会静默失败。</li>
+    <li><strong>异常路径不触发 hooks</strong> — SESSION_END hook 只在正常退出时执行，异常退出时依赖方不会收到通知。</li>
+    <li><strong>state 是可变引用</strong> — pipeline 中每个 step 修改的是同一个 state 对象，不是副本。</li>
+    <li><strong>check_condition 有缓存</strong> — 短时间内多次调用会复用上一次结果，最长 5 秒 TTL。</li>
+  </ul>
+</div>
+
+</body>
+</html>

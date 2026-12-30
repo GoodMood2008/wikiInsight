@@ -1,0 +1,56 @@
+# Git
+.git
+.gitignore
+.ignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.venv
+venv
+env
+.pytest_cache
+.mypy_cache
+.coverage
+htmlcov
+
+# Node / front_end
+front_end/.npmrc
+front_end/node_modules
+front_end/dist
+front_end/.vite
+front_end/.next
+
+# IDE / 本地
+.idea
+.vscode
+*.swp
+*.swo
+.env
+.env.*
+!.env.example
+
+# 文档与设计（不参与运行）
+.claude
+docs
+*.md
+!README.md
+# Agent / Skill 定义随镜像发布
+!.langchain_agentx/
+!.langchain_agentx/agents/
+!.langchain_agentx/agents/**
+!.langchain_agentx/skills/
+!.langchain_agentx/skills/**
+
+# 测试
+back_end/**/test_*.py
+**/tests/**
+
+# 日志与持久化（挂卷提供）
+*.log
+.wiki_insight
+.wiki_insight_user_config
+.wiki_insight_user_task
+workspace

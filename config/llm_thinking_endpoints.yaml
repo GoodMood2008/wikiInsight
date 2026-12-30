@@ -1,0 +1,18 @@
+# 特殊网关 thinking 覆盖（按 base_url 前缀；未命中走 SDK 标准）
+# 格式错误 / schema 非法 / 重复前缀 → fail-fast（设计 87 / D87-3）
+endpoints:
+  - base_url_prefix: "https://nebulacoder-maas.zte.com.cn/v1"
+    enabled:
+      extra_body:
+        chat_template_kwargs:
+          enable_thinking: true
+      reasoning_effort: "xhigh"   # 联调若 high 可用则改为 high
+    disabled:
+      extra_body:
+        chat_template_kwargs:
+          enable_thinking: false
+      # 不写 reasoning_effort → 请求中不得出现
+    # 设计 88：私有限流头 → 标准 retry-after（1214 等不配此块）
+    retry_after:
+      source_header: "x-tokenratelimit-reset"
+      margin_seconds: 1

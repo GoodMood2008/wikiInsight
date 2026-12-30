@@ -1,0 +1,118 @@
+/* 使用手册阅读页：和纸底、暖卡片壳层；正文走 Markdown 渲染。 */
+
+.page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--card-bg);
+  flex-shrink: 0;
+}
+
+.backBtn {
+  border: 1px solid var(--border-color);
+  background: var(--card-bg);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.backBtn:hover {
+  color: var(--foreground);
+  border-color: var(--accent-primary);
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.nav {
+  width: 220px;
+  flex-shrink: 0;
+  overflow: auto;
+  padding: 16px 12px;
+  background: var(--card-bg);
+  border-right: 1px solid var(--border-color);
+}
+
+.navBtn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.navBtn:hover,
+.navBtnActive {
+  color: var(--foreground);
+  background: var(--background);
+}
+
+.navBtnActive {
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.navGroup {
+  display: contents;
+}
+
+.navChild {
+  padding-left: 22px;
+  font-size: 13px;
+}
+
+.article {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 24px 28px 40px;
+  background: var(--background);
+}
+
+@media (max-width: 800px) {
+  .body {
+    flex-direction: column;
+  }
+
+  .nav {
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .navBtn {
+    width: auto;
+  }
+
+  .navChild {
+    padding-left: 10px;
+  }
+}

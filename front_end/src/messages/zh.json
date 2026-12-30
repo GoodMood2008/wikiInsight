@@ -1,0 +1,61 @@
+{
+  "common": {
+    "appName": "WikiInsight",
+    "tagline": "登录、模型配置与使用手册",
+    "loading": "加载中...",
+    "submit": "提交",
+    "cancel": "取消",
+    "close": "关闭",
+    "error": "错误"
+  },
+  "nav": {
+    "home": "首页"
+  },
+  "home": {
+    "title": "主页面",
+    "welcome": "欢迎使用",
+    "welcomeTagline": "当前为最简骨架，后续功能按文档链开发",
+    "description": "骨架已就绪。任务卡片将在后续接入。",
+    "quickStart": "快速开始",
+    "enterRepoUrl": "先阅读使用手册，并在设置中登录与配置模型"
+  },
+  "login": {
+    "login": "登录",
+    "logout": "退出",
+    "username": "用户名",
+    "password": "密码",
+    "setting": "设置",
+    "checking": "正在检查登录状态…",
+    "success": "登录成功",
+    "failure": "登录失败",
+    "pleaseLogin": "请先登录"
+  },
+  "setting": {
+    "title": "设置",
+    "loginStatus": "登录状态",
+    "modelConfig": "模型配置",
+    "noModels": "暂无模型配置，请先登录后添加",
+    "addModel": "添加模型",
+    "setDefault": "设为默认",
+    "delete": "删除",
+    "view": "查看",
+    "edit": "编辑",
+    "test": "测试",
+    "testing": "测试中…",
+    "testSuccess": "测试成功",
+    "testFailed": "测试失败",
+    "defaultModelSet": "默认模型设置成功",
+    "confirmDelete": "确定要删除模型配置 \"{name}\" 吗？",
+    "modelName": "模型名",
+    "baseUrl": "API 基础 URL",
+    "apiKey": "API 密钥",
+    "scopePublic": "是否公开给其他用户",
+    "create": "创建",
+    "save": "保存",
+    "creating": "创建中…",
+    "updating": "更新中…",
+    "cancel": "取消",
+    "contextWindow": "上下文窗口 (K)",
+    "maxOutputTokens": "最大输出 (K)"
+  }
+}
